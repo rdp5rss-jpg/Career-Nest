@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -6,26 +6,52 @@ import {
   Download,
   Eye,
   FileText,
+  Loader2,
   Mic,
   Pause,
   Play,
+  Printer,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { INTERVIEW_TRACKS, RESUME_TEMPLATES } from '../data/careerData';
 import { ToolAfterBanner, ToolOverviewHeader } from '../components/ToolOverviewBlocks';
-import type { PageRoute, ToolTabId } from '../types';
+import { ApiError, api } from '../services/api';
+import type { AuthUser, InterviewFeedbackResult, PageRoute, ToolTabId } from '../types';
 
 interface TemplatesPageProps {
   onNavigate: (page: PageRoute, toolTab?: ToolTabId) => void;
   initialSection?: 'templates' | 'interviews';
+  currentUser?: AuthUser | null;
   studentName?: string | null;
+  onNotify?: (msg: string, tone?: 'success' | 'error' | 'info') => void;
 }
+
+const ORDERED_TEMPLATE_IDS = ['template-01', 'template-02', 'template-03', 'template-04', 'template-05'];
+
+const TEMPLATE_SUBTITLES: Record<string, string> = {
+  'template-01': 'Product & Frontend Engineer (Template 01)',
+  'template-02': 'Data Analyst & QA Fresher (Template 02)',
+  'template-03': 'Campus & Hackathon Builder (Template 03)',
+  'template-04': 'Applied AI / ML Engineer (Template 04)',
+  'template-05': 'Systems & Full-Stack SDE (Template 05)',
+};
 
 export const TemplatesPage: React.FC<TemplatesPageProps> = ({
   onNavigate,
   initialSection = 'templates',
+  currentUser,
   studentName,
+  onNotify,
 }) => {
+  const orderedTemplates = useMemo(
+    () =>
+      [...RESUME_TEMPLATES].sort(
+        (a, b) => ORDERED_TEMPLATE_IDS.indexOf(a.id) - ORDERED_TEMPLATE_IDS.indexOf(b.id)
+      ),
+    []
+  );
+
   // Section tabs
   const [section, setSection] = useState<'templates' | 'interviews'>(initialSection);
 
@@ -34,12 +60,12 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
   }, [initialSection]);
 
   // Resume Templates state
-  const [selectedTemplateId, setSelectedTemplateId] = useState(RESUME_TEMPLATES[0].id);
+  const [selectedTemplateId, setSelectedTemplateId] = useState(orderedTemplates[0].id);
   const [codeFormat, setCodeFormat] = useState<'preview' | 'markdown' | 'latex'>('preview');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const selectedTemplate =
-    RESUME_TEMPLATES.find((t) => t.id === selectedTemplateId) || RESUME_TEMPLATES[0];
+    orderedTemplates.find((t) => t.id === selectedTemplateId) || orderedTemplates[0];
 
   const handleCopy = async (format: 'markdown' | 'latex') => {
     const content =
@@ -53,17 +79,18 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({
     }
   };
 
-  const handleDownloadTemplate = (tplId: string) => {
-    const tpl = RESUME_TEMPLATES.find((t) => t.id === tplId) || selectedTemplate;
-    const htmlContent = `<!doctype html>
+  const buildPrintableHtml = (tplId: string) => {
+    const tpl = orderedTemplates.find((t) => t.id === tplId) || selectedTemplate;
+    return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>${tpl.name} — Career Nest ATS Resume</title>
+<title>${TEMPLATE_SUBTITLES[tpl.id] || tpl.name} — Career Nest ATS Resume</title>
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; color: #111827; max-width: 780px; margin: 40px auto; padding: 0 24px; line-height: 1.5; }
-  h1 { font-size: 20px; border-bottom: 1.5px solid #111827; padding-bottom: 6px; margin-bottom: 16px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: #374151; margin-top: 18px; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 3px; }
+  @page { size: A4; margin: 16mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111827; max-width: 760px; margin: 28px auto; padding: 0 20px; line-height: 1.5; }
+  h1 { font-size: 20px; border-bottom: 1.5px solid #111827; padding-bottom: 6px; margin-bottom: 14px; }
+  h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #374151; margin-top: 16px; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 3px; }
   p { margin: 4px 0; font-size: 13px; }
 </style>
 </head>
@@ -78,6 +105,27 @@ ${tpl.sections
   .join('\n')}
 </body>
 </html>`;
+  };
+
+  const handlePrintPdf = (tplId: string) => {
+    const html = buildPrintableHtml(tplId);
+    const win = window.open('', '_blank', 'width=860,height=900');
+    if (!win) {
+      onNotify?.('Allow pop-ups to open the print-ready PDF dialog, or download HTML.', 'info');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    window.setTimeout(() => {
+      win.print();
+    }, 250);
+  };
+
+  const handleDownloadTemplate = (tplId: string) => {
+    const tpl = orderedTemplates.find((t) => t.id === tplId) || selectedTemplate;
+    const htmlContent = buildPrintableHtml(tplId);
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -87,6 +135,43 @@ ${tpl.sections
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  };
+
+  const handlePrintInterviewPdf = () => {
+    const win = window.open('', '_blank', 'width=860,height=900');
+    if (!win) {
+      handleDownloadInterviewGuide();
+      return;
+    }
+    const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>${currentTrack.label} — Study Guide</title>
+<style>
+@page { size: A4; margin: 16mm; }
+body { font-family: Arial, Helvetica, sans-serif; color: #111827; max-width: 760px; margin: 24px auto; line-height: 1.55; }
+h1 { font-size: 20px; margin-bottom: 4px; }
+.sub { color: #4b5563; font-size: 13px; margin-bottom: 18px; }
+.q { margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+h2 { font-size: 14px; margin: 0 0 6px; }
+ul { margin: 6px 0; padding-left: 18px; font-size: 12.5px; }
+p { font-size: 12.5px; margin: 6px 0; }
+</style></head><body>
+<h1>Career Nest — ${currentTrack.label}</h1>
+<p class="sub">${currentTrack.description}</p>
+${currentTrack.questions
+  .map(
+    (q, i) => `<div class="q">
+<h2>Q${i + 1}. ${q.prompt} (${q.companyTag} · ${q.timeMinutes} min)</h2>
+<ul>${q.keySignals.map((s) => `<li>${s}</li>`).join('')}</ul>
+<p><strong>Sample Strong Outline:</strong> ${q.sampleOutline}</p>
+</div>`
+  )
+  .join('')}
+</body></html>`;
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    window.setTimeout(() => win.print(), 250);
   };
 
   const handleDownloadInterviewGuide = () => {
@@ -126,7 +211,11 @@ ${tpl.sections
   const [showOutline, setShowOutline] = useState(false);
   const [timerRunning, setTimerRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(INTERVIEW_TRACKS[0].questions[0].timeMinutes * 60);
+  const [aiFeedback, setAiFeedback] = useState<InterviewFeedbackResult | null>(null);
+  const [loadingFeedback, setLoadingFeedback] = useState(false);
+  const saveTimeoutRef = useRef<number | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>(() => {
+    if (currentUser?.interviewNotes) return currentUser.interviewNotes;
     try {
       const saved = localStorage.getItem('careernest_interview_notes');
       return saved ? JSON.parse(saved) : {};
@@ -134,6 +223,12 @@ ${tpl.sections
       return {};
     }
   });
+
+  useEffect(() => {
+    if (currentUser?.interviewNotes) {
+      setNotes((prev) => ({ ...prev, ...currentUser.interviewNotes }));
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     try {
@@ -147,6 +242,43 @@ ${tpl.sections
     INTERVIEW_TRACKS.find((t) => t.id === trackId) || INTERVIEW_TRACKS[0];
   const currentQuestion =
     currentTrack.questions[questionIdx] || currentTrack.questions[0];
+
+  const handleNoteChange = (qId: string, value: string) => {
+    setNotes((prev) => ({ ...prev, [qId]: value }));
+    if (currentUser) {
+      if (saveTimeoutRef.current) window.clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = window.setTimeout(() => {
+        api.student.saveInterviewNote(qId, value).catch(() => {});
+      }, 800);
+    }
+  };
+
+  const handleRequestAiFeedback = async () => {
+    const noteText = (notes[currentQuestion.id] || '').trim();
+    if (noteText.length < 10) {
+      onNotify?.('Write at least a short outline (10+ chars) in the scratchpad first.', 'info');
+      return;
+    }
+    setLoadingFeedback(true);
+    try {
+      const res = await api.ai.interviewFeedback({
+        question: currentQuestion.prompt,
+        companyTag: currentQuestion.companyTag,
+        trackLabel: currentTrack.label,
+        keySignals: currentQuestion.keySignals,
+        sampleOutline: currentQuestion.sampleOutline,
+        userNotes: noteText,
+      });
+      setAiFeedback(res.feedback);
+    } catch (err) {
+      onNotify?.(
+        err instanceof ApiError ? err.message : 'Unable to evaluate answer right now.',
+        'error'
+      );
+    } finally {
+      setLoadingFeedback(false);
+    }
+  };
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -168,6 +300,7 @@ ${tpl.sections
     setTrackId(newTrackId);
     setQuestionIdx(qIndex);
     setShowOutline(false);
+    setAiFeedback(null);
     setTimerRunning(false);
     setSecondsLeft(q.timeMinutes * 60);
   };
@@ -245,7 +378,7 @@ ${tpl.sections
         <div className="space-y-8">
           {/* 5-Template Showcase Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {RESUME_TEMPLATES.map((tpl) => {
+            {orderedTemplates.map((tpl) => {
               const active = tpl.id === selectedTemplate.id;
               return (
                 <article
@@ -256,21 +389,22 @@ ${tpl.sections
                 >
                   <div>
                     <div className="text-xs font-semibold text-primary">
-                      {tpl.targetAudience}
+                      ATS-Friendly · Print PDF / HTML / LaTeX
                     </div>
                     <h2 className="font-display text-xl font-bold text-on-surface mt-1.5">
-                      {tpl.name}
+                      {TEMPLATE_SUBTITLES[tpl.id] || tpl.name}
                     </h2>
                     <p className="text-sm text-on-surface-variant mt-2 leading-relaxed">
-                      {tpl.columns}
+                      Single-column ATS layout ready for print-to-PDF, Markdown, or LaTeX editing.
                     </p>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-outline-variant flex items-center gap-2.5">
+                  <div className="mt-5 pt-4 border-t border-outline-variant flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedTemplateId(tpl.id);
+                        setCodeFormat('preview');
                         scrollToEl('template-viewer');
                       }}
                       className="btn-aurora-glass flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold"
@@ -280,11 +414,11 @@ ${tpl.sections
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDownloadTemplate(tpl.id)}
+                      onClick={() => handlePrintPdf(tpl.id)}
                       className="btn-aurora-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold"
                     >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Download</span>
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>Save PDF</span>
                     </button>
                   </div>
                 </article>
@@ -297,7 +431,7 @@ ${tpl.sections
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-4">
               <div>
                 <h2 className="font-headline text-xl font-bold text-on-surface">
-                  {selectedTemplate.name}
+                  {TEMPLATE_SUBTITLES[selectedTemplate.id] || selectedTemplate.name}
                 </h2>
                 <p className="text-xs text-on-surface-variant mt-0.5">
                   {selectedTemplate.atsScoreNote}
@@ -383,6 +517,22 @@ ${tpl.sections
                     </>
                   )}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadTemplate(selectedTemplate.id)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-4 py-2 text-xs font-semibold text-on-surface hover:bg-wash-lavender"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download HTML</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePrintPdf(selectedTemplate.id)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/15"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Print / Save PDF</span>
+                </button>
               </div>
 
               <button
@@ -446,14 +596,24 @@ ${tpl.sections
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={handleDownloadInterviewGuide}
-                className="btn-aurora-glass inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
-              >
-                <Download className="h-3.5 w-3.5 text-primary" />
-                <span>Download offline study guide</span>
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrintInterviewPdf}
+                  className="btn-aurora-glass inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
+                >
+                  <Printer className="h-3.5 w-3.5 text-primary" />
+                  <span>Print / Save PDF Guide</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadInterviewGuide}
+                  className="btn-aurora-glass inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
+                >
+                  <Download className="h-3.5 w-3.5 text-primary" />
+                  <span>Download .txt Guide</span>
+                </button>
+              </div>
             </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -539,20 +699,31 @@ ${tpl.sections
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-on-surface">
-                  Your Spoken / Whiteboard Scratchpad (Auto-saved)
+                  Your Spoken / Whiteboard Scratchpad ({currentUser ? 'Synced to MongoDB' : 'Auto-saved locally'})
                 </label>
                 <textarea
                   rows={5}
                   value={notes[currentQuestion.id] || ''}
-                  onChange={(e) =>
-                    setNotes((prev) => ({ ...prev, [currentQuestion.id]: e.target.value }))
-                  }
+                  onChange={(e) => handleNoteChange(currentQuestion.id, e.target.value)}
                   placeholder="Jot down edge cases, data structures, or STAR bullet points before speaking..."
                   className="w-full rounded-xl border border-outline-variant bg-surface-subtle p-3.5 text-sm text-on-surface focus:border-secondary focus:outline-none"
                 />
               </div>
 
-              <div className="pt-2">
+              <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={loadingFeedback}
+                  onClick={handleRequestAiFeedback}
+                  className="btn-aurora-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-60"
+                >
+                  {loadingFeedback ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>{loadingFeedback ? 'Evaluating...' : 'Get AI Interview Feedback'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowOutline((o) => !o)}
@@ -560,12 +731,40 @@ ${tpl.sections
                 >
                   {showOutline ? 'Hide Sample Outline' : 'Reveal Sample Strong Outline'}
                 </button>
-                {showOutline && (
-                  <div className="mt-3 rounded-xl bg-wash-mint/60 border border-secondary/25 p-4 text-sm leading-relaxed text-on-surface">
-                    {currentQuestion.sampleOutline}
-                  </div>
-                )}
               </div>
+
+              {aiFeedback && (
+                <div className="rounded-xl border border-primary/25 bg-wash-lavender/50 p-4 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-primary uppercase tracking-wide">
+                      {aiFeedback.mode === 'gemini' ? 'Gemini AI Feedback' : 'Rubric Feedback'} ·{' '}
+                      {aiFeedback.verdict}
+                    </span>
+                    <span className="font-mono font-bold text-sm text-on-surface">
+                      {aiFeedback.score} / 100
+                    </span>
+                  </div>
+                  <p className="text-on-surface leading-relaxed">{aiFeedback.coachingTip}</p>
+                  {aiFeedback.missedSignals.length > 0 && (
+                    <div>
+                      <span className="font-semibold text-tertiary">Missed signals: </span>
+                      <span className="text-on-surface-variant">
+                        {aiFeedback.missedSignals.join(' · ')}
+                      </span>
+                    </div>
+                  )}
+                  <div className="rounded-lg bg-surface/90 border border-outline-variant p-2.5 text-on-surface-variant">
+                    <strong className="text-on-surface">Suggested opening: </strong>
+                    {aiFeedback.suggestedOpening}
+                  </div>
+                </div>
+              )}
+
+              {showOutline && (
+                <div className="rounded-xl bg-wash-mint/60 border border-secondary/25 p-4 text-sm leading-relaxed text-on-surface">
+                  {currentQuestion.sampleOutline}
+                </div>
+              )}
             </div>
           </div>
           </div>

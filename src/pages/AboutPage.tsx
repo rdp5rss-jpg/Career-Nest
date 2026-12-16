@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ABOUT_FAQS } from '../data/careerData';
+import { ApiError, api } from '../services/api';
 import type { PageRoute, ToolTabId } from '../types';
 
 interface AboutPageProps {
@@ -28,16 +29,40 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   const [roleType, setRoleType] = useState<'student' | 'tpo' | 'recruiter'>('tpo');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.includes('@') || message.trim().length < 10) {
       setError('Please enter your name, a valid email address, and a brief note.');
       return;
     }
     setError('');
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      await api.contact.submit({
+        name: name.trim(),
+        email: email.trim(),
+        roleType,
+        subject:
+          roleType === 'tpo'
+            ? 'Placement Cell Partnership'
+            : roleType === 'recruiter'
+            ? 'Campus Hiring / Recruiter Inquiry'
+            : 'Student Inquiry',
+        message: message.trim(),
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Could not send your message right now. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const fiveSteps = [
@@ -237,7 +262,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         </div>
 
         {/* Colleges and placement cells */}
-        <div className="lg:col-span-5 glass-panel rounded-2xl border border-outline-variant p-6 space-y-4">
+        <div
+          id="contact-section"
+          className="lg:col-span-5 glass-panel rounded-2xl border border-outline-variant p-6 space-y-4 scroll-mt-24"
+        >
           <div className="flex items-center gap-2.5">
             <Building2 className="h-5 w-5 text-primary" />
             <h2 className="font-headline text-xl font-bold text-on-surface">
@@ -325,12 +353,36 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               </label>
               <button
                 type="submit"
-                className="btn-aurora-primary w-full rounded-full py-2.5 text-xs font-semibold"
+                disabled={submitting}
+                className="btn-aurora-primary w-full rounded-full py-2.5 text-xs font-semibold disabled:opacity-60"
               >
-                Send Message
+                {submitting ? 'Sending...' : 'Send Message'}
               </button>
             </form>
           )}
+        </div>
+      </section>
+
+      {/* Privacy & Terms Sections */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+        <div
+          id="privacy-section"
+          className="glass-panel rounded-2xl border border-outline-variant p-6 space-y-2.5 scroll-mt-24"
+        >
+          <h2 className="font-headline text-xl font-bold text-on-surface">Privacy Policy</h2>
+          <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+            Career Nest collects only the profile, academic, and project details you explicitly submit to match campus roles and save your preparation progress. Passwords are hashed with bcrypt, sessions use HTTP-only cookies, and uploaded PDF text is processed solely for ATS feedback.
+          </p>
+        </div>
+
+        <div
+          id="terms-section"
+          className="glass-panel rounded-2xl border border-outline-variant p-6 space-y-2.5 scroll-mt-24"
+        >
+          <h2 className="font-headline text-xl font-bold text-on-surface">Terms of Service</h2>
+          <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+            Career Nest tools provide transparent estimates for ATS readiness, CGPA planning, and salary breakdowns—they do not guarantee interview shortlists. Student project submissions must represent authentic student work and respect campus academic guidelines.
+          </p>
         </div>
       </section>
     </div>

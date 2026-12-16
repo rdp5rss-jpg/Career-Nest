@@ -4,8 +4,41 @@ import type { StudentProject } from '../types';
 export const ProjectArtwork: React.FC<{
   variant: StudentProject['artworkVariant'];
   title: string;
-}> = ({ variant, title }) => {
+  domain?: string;
+  stack?: string[];
+  difficulty?: string;
+  buildTime?: string;
+}> = ({ variant, title, domain, stack = [], difficulty, buildTime }) => {
   switch (variant) {
+    case 'dynamic':
+      return (
+        <div
+          aria-label={`${title} project preview`}
+          className="relative h-44 w-full overflow-hidden rounded-lg bg-gradient-to-br from-wash-lavender via-surface to-wash-mint border border-outline-variant/60 p-4 flex flex-col justify-between select-none"
+        >
+          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-primary">
+            <span className="truncate uppercase">{domain || 'STUDENT BUILD'}</span>
+            {difficulty && <span className="shrink-0 text-secondary">{difficulty}</span>}
+          </div>
+          <div className="my-auto rounded-md bg-surface/95 border border-outline-variant/70 p-3 shadow-xs space-y-2">
+            <div className="text-xs font-semibold text-on-surface line-clamp-1">{title}</div>
+            <div className="flex flex-wrap gap-1.5">
+              {(stack.length > 0 ? stack.slice(0, 4) : ['Full Stack', 'Web']).map((tech) => (
+                <span
+                  key={tech}
+                  className="rounded-md bg-surface-subtle border border-outline-variant/70 px-2 py-0.5 font-mono text-[10px] text-on-surface-variant"
+                >
+                  {tech}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-mono text-on-surface-variant">
+            <span>{buildTime || '2–3 weeks'}</span>
+            <span>{stack.length > 0 ? `${stack.length} TECHS` : 'COMMUNITY BUILD'}</span>
+          </div>
+        </div>
+      );
     case 'pulsecheck':
       return (
         <div

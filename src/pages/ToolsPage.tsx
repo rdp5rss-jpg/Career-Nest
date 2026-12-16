@@ -2,15 +2,20 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
+  BookOpen,
   Calculator,
+  Check,
   CheckCircle2,
   Compass,
+  Copy,
   FileCheck2,
+  Loader2,
   Radar,
   RotateCcw,
   Scale,
   Sparkles,
   Upload,
+  Wand2,
 } from 'lucide-react';
 import {
   CAREER_TRACKS,
@@ -19,10 +24,14 @@ import {
   SURVIVAL_PREVIEWS,
 } from '../data/careerData';
 import { ToolAfterBanner, ToolOverviewHeader } from '../components/ToolOverviewBlocks';
+import { ApiError, api } from '../services/api';
 import type {
+  AtsAnalysisResult,
+  AuthUser,
   CareerTrackId,
   JobListing,
   PageRoute,
+  QuizResultRecord,
   StudentProject,
   SurvivalCalcId,
   ToolTabId,
@@ -38,9 +47,11 @@ interface ToolsPageProps {
   onExploreProject: (project: StudentProject) => void;
   onInspectJob: (job: JobListing) => void;
   onNavigate: (page: PageRoute) => void;
+  currentUser?: AuthUser | null;
   studentName?: string | null;
   userCgpa: number;
   onChangeUserCgpa: (cgpa: number) => void;
+  onNotify?: (msg: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
 const TOOL_TABS: {
@@ -111,6 +122,91 @@ const ROLE_KEYWORDS: Record<CareerTrackId, { label: string; keywords: string[] }
   },
 };
 
+interface AtsDeepReview {
+  mode: 'gemini' | 'heuristic';
+  summary: string;
+  strengths: string[];
+  bulletRewrites: { original: string; improved: string; reason: string }[];
+  jdMatched: string[];
+  jdMissing: string[];
+}
+
+function extractReadablePdfText(bytes: Uint8Array): string {
+  const raw = new TextDecoder('latin1').decode(bytes);
+  const chunks: string[] = [];
+  const parenRegex = /\(([^()\\]{3,160})\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = parenRegex.exec(raw)) !== null) {
+    const cleaned = match[1].replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (cleaned.length >= 3 && /[a-zA-Z]{2,}/.test(cleaned)) {
+      chunks.push(cleaned);
+    }
+  }
+  return chunks.join(' ');
+}
+
+const SKILL_MATCH_KEYWORDS: Record<string, string[]> = {
+  'fs-react': ['react', 'hooks', 'jsx', 'tsx'],
+  'fs-ts': ['typescript', 'ts'],
+  'fs-a11y': ['accessibility', 'wcag', 'aria', 'semantic'],
+  'fs-perf': ['lighthouse', 'profiling', 'lazy', 'code splitting', 'web vitals'],
+  'fs-rest': ['rest', 'api', 'openapi', 'express', 'fastapi'],
+  'fs-sql': ['postgresql', 'postgres', 'sql', 'mysql', 'index'],
+  'fs-auth': ['jwt', 'oauth', 'session', 'rbac', 'auth'],
+  'fs-test': ['playwright', 'jest', 'vitest', 'cypress', 'testing'],
+  'be-lang': ['golang', ' go ', 'java', 'node.js', 'node', 'concurrency'],
+  'be-dsa': ['data structures', 'algorithms', 'dsa', 'leetcode', 'graph'],
+  'be-lld': ['oop', 'object-oriented', 'design patterns', 'lld'],
+  'be-pg': ['postgresql', 'postgres', 'sql', 'transactions', 'acid', 'explain'],
+  'be-redis': ['redis', 'cache', 'rate limit'],
+  'be-docker': ['docker', 'ci/cd', 'github actions', 'kubernetes'],
+  'be-kafka': ['kafka', 'rabbitmq', 'queue', 'pub/sub'],
+  'ai-py': ['python', 'asyncio', 'fastapi'],
+  'ai-pt': ['pytorch', 'scikit', 'tensorflow', 'ml'],
+  'ai-rag': ['rag', 'bm25', 'embeddings', 'retrieval', 'langchain', 'gemini'],
+  'ai-eval': ['precision', 'recall', 'f1', 'evaluation', 'benchmark', 'auc'],
+  'ai-api': ['fastapi', 'pydantic', 'uvicorn'],
+  'ai-vec': ['pgvector', 'qdrant', 'pinecone', 'faiss', 'vector'],
+  'ai-obs': ['latency', 'p95', 'token', 'cost'],
+  'da-sql': ['sql', 'cte', 'window', 'snowflake', 'bigquery'],
+  'da-py': ['pandas', 'numpy', 'python'],
+  'da-stats': ['statistics', 'hypothesis', 'p-value', 'regression'],
+  'da-cohort': ['cohort', 'retention', 'funnel', 'power bi', 'tableau'],
+  'da-ab': ['a/b', 'experiment', 'lift'],
+  'da-ml': ['scikit', 'logistic', 'forecasting', 'clustering'],
+};
+
+const SKILL_STUDY_RESOURCES: Record<string, { resource: string; url: string }> = {
+  'fs-react': { resource: 'React Docs — Learn State & Hooks', url: 'https://react.dev/learn' },
+  'fs-ts': { resource: 'TypeScript Handbook', url: 'https://www.typescriptlang.org/docs/handbook/intro.html' },
+  'fs-a11y': { resource: 'web.dev Accessibility Fundamentals', url: 'https://web.dev/learn/accessibility' },
+  'fs-perf': { resource: 'web.dev Core Web Vitals Guide', url: 'https://web.dev/explore/learn-core-web-vitals' },
+  'fs-rest': { resource: 'MDN HTTP & REST Overview', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP' },
+  'fs-sql': { resource: 'PostgreSQL Tutorial — Indexes & Joins', url: 'https://www.postgresqltutorial.com/' },
+  'fs-auth': { resource: 'OWASP Authentication Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html' },
+  'fs-test': { resource: 'Playwright Getting Started', url: 'https://playwright.dev/docs/intro' },
+  'be-lang': { resource: 'Go by Example / Concurrency Patterns', url: 'https://gobyexample.com/' },
+  'be-dsa': { resource: 'NeetCode Roadmap (DSA Practice)', url: 'https://neetcode.io/roadmap' },
+  'be-lld': { resource: 'Refactoring Guru — Design Patterns', url: 'https://refactoring.guru/design-patterns' },
+  'be-pg': { resource: 'Use The Index, Luke (SQL Tuning)', url: 'https://use-the-index-luke.com/' },
+  'be-redis': { resource: 'Redis University Docs', url: 'https://redis.io/docs/latest/' },
+  'be-docker': { resource: 'Docker Curriculum', url: 'https://docker-curriculum.com/' },
+  'be-kafka': { resource: 'Apache Kafka Quickstart', url: 'https://kafka.apache.org/quickstart' },
+  'ai-py': { resource: 'Real Python — Async IO & Typing', url: 'https://realpython.com/' },
+  'ai-pt': { resource: 'PyTorch Official Tutorials', url: 'https://pytorch.org/tutorials/' },
+  'ai-rag': { resource: 'Google Gemini API Cookbook', url: 'https://ai.google.dev/gemini-api/docs' },
+  'ai-eval': { resource: 'Scikit-Learn Model Evaluation', url: 'https://scikit-learn.org/stable/modules/model_evaluation.html' },
+  'ai-api': { resource: 'FastAPI Official Tutorial', url: 'https://fastapi.tiangolo.com/tutorial/' },
+  'ai-vec': { resource: 'Qdrant Vector Search Guide', url: 'https://qdrant.tech/documentation/' },
+  'ai-obs': { resource: 'OpenTelemetry Python Docs', url: 'https://opentelemetry.io/docs/languages/python/' },
+  'da-sql': { resource: 'Mode SQL Tutorial (Window Functions)', url: 'https://mode.com/sql-tutorial' },
+  'da-py': { resource: 'Pandas User Guide', url: 'https://pandas.pydata.org/docs/user_guide/index.html' },
+  'da-stats': { resource: 'StatQuest Visual Statistics', url: 'https://statquest.org/' },
+  'da-cohort': { resource: 'Cohort & Retention Metrics Guide', url: 'https://www.geeksforgeeks.org/cohort-analysis/' },
+  'da-ab': { resource: 'Evan Miller A/B Testing Guide', url: 'https://www.evanmiller.org/how-not-to-run-an-ab-test.html' },
+  'da-ml': { resource: 'Scikit-Learn Supervised Learning', url: 'https://scikit-learn.org/stable/supervised_learning.html' },
+};
+
 function estimateMonthlyInHand(ctcLpa: number, variablePct: number, flatPf: boolean) {
   const annualGross = Math.max(0, ctcLpa) * 100000;
   const fixedAnnual = annualGross * (1 - variablePct / 100);
@@ -147,9 +243,11 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
   onExploreProject,
   onInspectJob,
   onNavigate,
+  currentUser,
   studentName,
   userCgpa,
   onChangeUserCgpa,
+  onNotify,
 }) => {
   const scrollToWorkspace = (elementId: string) => {
     const el = document.getElementById(elementId);
@@ -174,6 +272,23 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
       return false;
     }
   });
+  const [quizHistory, setQuizHistory] = useState<QuizResultRecord[]>([]);
+  const [aiCareerAdvice, setAiCareerAdvice] = useState<{
+    mode: 'gemini' | 'heuristic';
+    personalizedTip: string;
+    focusNext: string[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setQuizHistory([]);
+      return;
+    }
+    api.student
+      .getQuizHistory()
+      .then((res) => setQuizHistory(res.results))
+      .catch(() => {});
+  }, [currentUser]);
 
   useEffect(() => {
     try {
@@ -184,7 +299,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
     }
   }, [quizAnswers, quizCompleted]);
 
-  const quizResult = useMemo(() => {
+  const quizScoring = useMemo(() => {
     const scores: Record<CareerTrackId, number> = {
       fullstack: 0,
       aiml: 0,
@@ -203,15 +318,70 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
     const sorted = (Object.keys(scores) as CareerTrackId[]).sort(
       (a, b) => scores[b] - scores[a]
     );
-    return CAREER_TRACKS[sorted[0] || 'fullstack'];
+    const topId = sorted[0] || 'fullstack';
+    return {
+      result: CAREER_TRACKS[topId],
+      scores,
+      topScore: scores[topId],
+    };
   }, [quizAnswers]);
+  const quizResult = quizScoring.result;
 
-  const handleAnswerQuiz = (questionId: string, optionId: string) => {
-    setQuizAnswers((prev) => ({ ...prev, [questionId]: optionId }));
+  const handleAnswerQuiz = async (questionId: string, optionId: string) => {
+    const nextAnswers = { ...quizAnswers, [questionId]: optionId };
+    setQuizAnswers(nextAnswers);
     if (quizStep < QUIZ_QUESTIONS.length - 1) {
       setQuizStep((s) => s + 1);
+      return;
+    }
+
+    setQuizCompleted(true);
+    const nextScores: Record<CareerTrackId, number> = {
+      fullstack: 0,
+      aiml: 0,
+      backend: 0,
+      analytics: 0,
+    };
+    QUIZ_QUESTIONS.forEach((q) => {
+      const opt = q.options.find((o) => o.id === nextAnswers[q.id]);
+      if (opt) {
+        (Object.keys(opt.trackWeights) as CareerTrackId[]).forEach((t) => {
+          nextScores[t] += opt.trackWeights[t];
+        });
+      }
+    });
+    const topId = (Object.keys(nextScores) as CareerTrackId[]).sort(
+      (a, b) => nextScores[b] - nextScores[a]
+    )[0];
+    const track = CAREER_TRACKS[topId || 'fullstack'];
+
+    if (currentUser) {
+      api.student
+        .saveQuizResult({
+          answers: nextAnswers,
+          recommendedTrack: track.id,
+          scores: nextScores,
+          topScore: nextScores[track.id],
+          trackSummary: track.summary,
+        })
+        .then((res) => {
+          setQuizHistory((prev) => [res.result, ...prev.slice(0, 9)]);
+          setAiCareerAdvice({
+            mode: 'heuristic',
+            personalizedTip: res.result.aiAdvice,
+            focusNext: res.focusNext,
+          });
+        })
+        .catch(() => {});
     } else {
-      setQuizCompleted(true);
+      api.ai
+        .careerRecommendation({
+          trackTitle: track.title,
+          trackSummary: track.summary,
+          cgpa: userCgpa,
+        })
+        .then((res) => setAiCareerAdvice(res.advice))
+        .catch(() => {});
     }
   };
 
@@ -219,6 +389,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
     setQuizAnswers({});
     setQuizStep(0);
     setQuizCompleted(false);
+    setAiCareerAdvice(null);
   };
 
   // === 2. SURVIVAL KIT CALCULATOR STATES ===
@@ -304,24 +475,120 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
 
   // === 3. ATS RESUME ANALYZER STATE ===
   const [atsRole, setAtsRole] = useState<CareerTrackId>('fullstack');
-  const [resumeText, setResumeText] = useState(SAMPLE_STRONG_RESUME);
+  const [atsCheckMode, setAtsCheckMode] = useState<'general' | 'jd'>('general');
+  const [jobDescription, setJobDescription] = useState('');
+  const [resumeText, setResumeText] = useState(() => {
+    try {
+      return localStorage.getItem('careernest_resume_text') || SAMPLE_STRONG_RESUME;
+    } catch {
+      return SAMPLE_STRONG_RESUME;
+    }
+  });
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [uploadWarning, setUploadWarning] = useState<string | null>(null);
+  const [extractingPdf, setExtractingPdf] = useState(false);
+  const [deepReview, setDeepReview] = useState<AtsAnalysisResult | null>(null);
+  const [analyzingDeep, setAnalyzingDeep] = useState(false);
+  const [copiedRewriteIdx, setCopiedRewriteIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('careernest_resume_text', resumeText.slice(0, 15000));
+    } catch {
+      // ignore
+    }
+  }, [resumeText]);
 
   const handleResumeFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadedFileName(file.name);
-    try {
-      const content = await file.text();
-      if (content && content.trim().length > 20 && !content.startsWith('%PDF')) {
-        setResumeText(content.slice(0, 12000));
-      } else {
-        setResumeText(
-          `${file.name.replace(/\.[^/.]+$/, '').toUpperCase()}\n\n${SAMPLE_STRONG_RESUME}`
-        );
+    setUploadWarning(null);
+    setDeepReview(null);
+
+    const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+    if (!isPdf) {
+      try {
+        const content = await file.text();
+        if (content && content.trim().length > 20 && !content.startsWith('PK')) {
+          setResumeText(content.slice(0, 15000));
+        } else {
+          setUploadWarning(
+            'Binary .doc/.docx files cannot be parsed directly in the browser. Please export as digital PDF or .txt, or paste your resume text below.'
+          );
+        }
+      } catch {
+        setUploadWarning('Unable to read file text. Paste your resume text below.');
       }
-    } catch {
-      // Fallback safely if binary stream fails to read
+      return;
+    }
+
+    setExtractingPdf(true);
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuf);
+      // Convert to base64 in chunks to send to /api/ai/extract-pdf
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 8192) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      const base64 = btoa(binary);
+      try {
+        const extracted = await api.ai.extractPdf(file.name, base64);
+        if (extracted.isScanned || extracted.text.trim().length < 30) {
+          setUploadWarning(
+            'This PDF appears to be a scanned image or uses custom font encoding with little selectable text. Please paste your resume text below or upload a text-selectable PDF.'
+          );
+          if (extracted.text.trim().length > 0) {
+            setResumeText(extracted.text);
+          }
+        } else {
+          setResumeText(extracted.text);
+          onNotify?.(`Extracted text from ${file.name} (${extracted.pageEstimate} page).`, 'success');
+        }
+      } catch {
+        // Fallback client-side PDF literal scan if API route isn't reachable
+        const localExtracted = extractReadablePdfText(bytes);
+        if (localExtracted.length < 40) {
+          setUploadWarning(
+            'Could not extract selectable text from this PDF (it may be scanned or compressed). Paste your resume text below.'
+          );
+        } else {
+          setResumeText(localExtracted);
+        }
+      }
+    } finally {
+      setExtractingPdf(false);
+    }
+  };
+
+  const handleRunDeepAts = async () => {
+    if (resumeText.trim().length < 30) {
+      onNotify?.('Please enter at least 30 characters of resume text first.', 'error');
+      return;
+    }
+    setAnalyzingDeep(true);
+    try {
+      const res = await api.ai.analyzeAts({
+        resumeText,
+        targetRole: atsRole,
+        jobDescription: atsCheckMode === 'jd' ? jobDescription : '',
+        fileName: uploadedFileName || 'resume-draft.txt',
+      });
+      setDeepReview(res.analysis);
+      onNotify?.(
+        res.analysis.mode === 'gemini'
+          ? 'Gemini AI ATS audit complete!'
+          : 'ATS deep audit & bullet rewrite suggestions ready.',
+        'success'
+      );
+    } catch (err) {
+      onNotify?.(
+        err instanceof ApiError ? err.message : 'Unable to run deep ATS audit.',
+        'error'
+      );
+    } finally {
+      setAnalyzingDeep(false);
     }
   };
 
@@ -380,6 +647,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
   // === 4. SKILL INTELLIGENCE STATE ===
   const [skillRole, setSkillRole] = useState<CareerTrackId>('fullstack');
   const [checkedSkills, setCheckedSkills] = useState<string[]>(() => {
+    if (currentUser?.skillsChecked?.length) return currentUser.skillsChecked;
     try {
       const saved = localStorage.getItem('careernest_checked_skills');
       return saved ? JSON.parse(saved) : ['fs-react', 'fs-ts', 'fs-rest'];
@@ -387,6 +655,12 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
       return ['fs-react', 'fs-ts', 'fs-rest'];
     }
   });
+
+  useEffect(() => {
+    if (currentUser?.skillsChecked?.length) {
+      setCheckedSkills(currentUser.skillsChecked);
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     try {
@@ -413,8 +687,35 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
   }, [activeMatrix, checkedSkills]);
 
   const toggleSkill = (id: string) => {
-    setCheckedSkills((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    const next = checkedSkills.includes(id)
+      ? checkedSkills.filter((x) => x !== id)
+      : [...checkedSkills, id];
+    setCheckedSkills(next);
+    if (currentUser) {
+      api.student.saveSkills(next).catch(() => {});
+    }
+  };
+
+  const handleDetectSkillsFromResume = () => {
+    const lower = resumeText.toLowerCase();
+    const detected = new Set(checkedSkills);
+    let newlyFound = 0;
+    for (const [skillId, terms] of Object.entries(SKILL_MATCH_KEYWORDS)) {
+      if (terms.some((t) => lower.includes(t))) {
+        if (!detected.has(skillId)) newlyFound += 1;
+        detected.add(skillId);
+      }
+    }
+    const next = [...detected];
+    setCheckedSkills(next);
+    if (currentUser) {
+      api.student.saveSkills(next).catch(() => {});
+    }
+    onNotify?.(
+      newlyFound > 0
+        ? `Detected and checked ${newlyFound} additional skills from your resume.`
+        : 'Checked resume text—all matching skills are already ticked.',
+      'success'
     );
   };
 
@@ -660,7 +961,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                     </h3>
                     <div className="space-y-2">
                       {quizResult.recommendedProjectIds.map((pid) => {
-                        const proj = projects.find((p) => p.id === pid);
+                        const proj = projects.find((p) => p.id === pid || p.slug === pid);
                         if (!proj) return null;
                         return (
                           <button
@@ -690,7 +991,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                     </h3>
                     <div className="space-y-2">
                       {quizResult.recommendedJobIds.map((jid) => {
-                        const job = jobs.find((j) => j.id === jid);
+                        const job = jobs.find((j) => j.id === jid || j.slug === jid);
                         if (!job) return null;
                         return (
                           <button
@@ -713,6 +1014,42 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                       })}
                     </div>
                   </div>
+
+                  {aiCareerAdvice && (
+                    <div className="rounded-xl bg-wash-lavender/60 border border-primary/20 p-4 space-y-2 text-xs">
+                      <span className="font-mono font-semibold text-primary uppercase">
+                        {aiCareerAdvice.mode === 'gemini' ? 'Gemini Guidance' : 'Tailored Guidance'}
+                      </span>
+                      <p className="text-on-surface leading-relaxed">
+                        {aiCareerAdvice.personalizedTip}
+                      </p>
+                      <ul className="space-y-1 text-on-surface-variant">
+                        {aiCareerAdvice.focusNext.map((item) => (
+                          <li key={item}>• {item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {quizHistory.length > 0 && (
+                    <div className="rounded-xl bg-surface-subtle border border-outline-variant p-4 space-y-2">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                        Saved Quiz History ({quizHistory.length})
+                      </h4>
+                      <div className="space-y-1.5 text-xs">
+                        {quizHistory.slice(0, 3).map((item) => (
+                          <div key={item.id} className="flex items-center justify-between">
+                            <span className="font-medium text-on-surface">
+                              {CAREER_TRACKS[item.recommendedTrack]?.title || item.recommendedTrack}
+                            </span>
+                            <span className="font-mono text-on-surface-variant">
+                              {new Date(item.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -725,7 +1062,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
         <div className="space-y-8">
           <ToolOverviewHeader
             title="College Survival Kit"
-            subtitle="Your college life, simplified. Five free calculators for attendance, grades, eligibility and salary."
+            subtitle="Your college life, simplified. Six free calculators for attendance, grades, eligibility, salary, marks and credits."
             ctaLabel="Open the kit"
             onCtaClick={() => scrollToWorkspace('survival-workspace')}
             steps={[
@@ -782,6 +1119,11 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                     id: 'marks',
                     title: 'Marks and Percentage',
                     description: 'Convert 10-point university CGPA scores to standard application percentages.',
+                  },
+                  {
+                    id: 'credits',
+                    title: 'Credit & Minor Planner',
+                    description: 'Track remaining core degree and minor specialization credits per semester.',
                   },
                 ] as { id: SurvivalCalcId; title: string; description: string }[]
               ).map((card) => {
@@ -1352,24 +1694,38 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                 <div className="flex flex-wrap gap-2">
                   <label className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/15 cursor-pointer">
                     <Upload className="h-3.5 w-3.5" />
-                    <span>{uploadedFileName ? 'Replace File' : 'Upload File'}</span>
+                    <span>
+                      {extractingPdf
+                        ? 'Extracting PDF...'
+                        : uploadedFileName
+                        ? 'Replace File'
+                        : 'Upload PDF / TXT'}
+                    </span>
                     <input
                       type="file"
-                      accept=".txt,.md,.pdf,.doc,.docx"
+                      accept=".txt,.md,.pdf"
                       onChange={handleResumeFileUpload}
                       className="sr-only"
                     />
                   </label>
                   <button
                     type="button"
-                    onClick={() => setResumeText(SAMPLE_STRONG_RESUME)}
+                    onClick={() => {
+                      setUploadWarning(null);
+                      setDeepReview(null);
+                      setResumeText(SAMPLE_STRONG_RESUME);
+                    }}
                     className="rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs font-semibold text-primary hover:bg-wash-lavender"
                   >
                     Load Strong Sample
                   </button>
                   <button
                     type="button"
-                    onClick={() => setResumeText(SAMPLE_WEAK_RESUME)}
+                    onClick={() => {
+                      setUploadWarning(null);
+                      setDeepReview(null);
+                      setResumeText(SAMPLE_WEAK_RESUME);
+                    }}
                     className="rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs font-semibold text-on-surface-variant hover:bg-wash-rose"
                   >
                     Load Weak Draft
@@ -1381,32 +1737,122 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                   Loaded file: {uploadedFileName}
                 </p>
               )}
+              {uploadWarning && (
+                <div className="rounded-xl bg-warning-container border border-warning/30 px-3.5 py-2.5 text-xs font-medium text-on-warning-container">
+                  {uploadWarning}
+                </div>
+              )}
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs font-semibold text-on-surface-variant">Target Role:</span>
-              {(Object.keys(ROLE_KEYWORDS) as CareerTrackId[]).map((r) => (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-on-surface-variant">Target Role:</span>
+                {(Object.keys(ROLE_KEYWORDS) as CareerTrackId[]).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setAtsRole(r)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                      atsRole === r
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface-subtle border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {ROLE_KEYWORDS[r].label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="inline-flex rounded-full border border-outline-variant bg-surface p-0.5 text-xs">
                 <button
-                  key={r}
                   type="button"
-                  onClick={() => setAtsRole(r)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                    atsRole === r
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-subtle border border-outline-variant text-on-surface-variant hover:text-on-surface'
+                  onClick={() => setAtsCheckMode('general')}
+                  className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                    atsCheckMode === 'general'
+                      ? 'bg-on-surface text-surface'
+                      : 'text-on-surface-variant'
                   }`}
                 >
-                  {ROLE_KEYWORDS[r].label}
+                  Health Check
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setAtsCheckMode('jd')}
+                  className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                    atsCheckMode === 'jd'
+                      ? 'bg-on-surface text-surface'
+                      : 'text-on-surface-variant'
+                  }`}
+                >
+                  Compare with JD
+                </button>
+              </div>
             </div>
 
+            {atsCheckMode === 'jd' && (
+              <div className="space-y-2 rounded-xl border border-primary/25 bg-wash-lavender/35 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-on-surface">
+                    Target Job Description
+                  </span>
+                  <select
+                    aria-label="Load job description from Career Nest role"
+                    defaultValue=""
+                    onChange={(e) => {
+                      const picked = jobs.find((j) => j.id === e.target.value);
+                      if (picked) {
+                        setJobDescription(
+                          `${picked.role} at ${picked.company}\nRequired Skills: ${picked.skills.join(', ')}\n${picked.overview}\n${picked.responsibilities.join('\n')}`
+                        );
+                      }
+                    }}
+                    className="rounded-lg border border-outline-variant bg-surface px-2.5 py-1 text-xs text-on-surface"
+                  >
+                    <option value="">Quick-fill from Career Nest job...</option>
+                    {jobs.slice(0, 10).map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {j.role} — {j.company}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <textarea
+                  rows={4}
+                  value={jobDescription}
+                  onChange={(e) => setJobDescription(e.target.value)}
+                  placeholder="Paste the job description here to compare required keywords and get tailored bullet rewrites..."
+                  className="w-full rounded-lg border border-outline-variant bg-surface p-3 font-mono text-xs text-on-surface focus:border-primary focus:outline-none"
+                />
+              </div>
+            )}
+
             <textarea
-              rows={14}
+              rows={13}
               value={resumeText}
               onChange={(e) => setResumeText(e.target.value)}
-              placeholder="Paste your resume text here..."
+              placeholder="Paste your resume text here or upload a digital PDF / TXT file..."
               className="w-full rounded-xl border border-outline-variant bg-surface-subtle p-4 font-mono text-xs leading-relaxed text-on-surface focus:border-primary focus:outline-none"
             />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-on-surface-variant">
+                {currentUser
+                  ? 'Audits automatically save extracted text & score history to your account.'
+                  : 'Sign in to save your ATS audit history.'}
+              </span>
+              <button
+                type="button"
+                disabled={analyzingDeep}
+                onClick={handleRunDeepAts}
+                className="btn-aurora-primary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold disabled:opacity-60"
+              >
+                {analyzingDeep ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Wand2 className="h-3.5 w-3.5" />
+                )}
+                <span>{analyzingDeep ? 'Analyzing...' : 'Run Deep AI Audit & Bullet Rewrites'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="lg:col-span-5 space-y-5">
@@ -1494,6 +1940,96 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                 </div>
               )}
 
+              {deepReview && (
+                <div className="pt-3 border-t border-outline-variant space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-semibold text-primary uppercase">
+                      {deepReview.mode === 'gemini' ? 'Gemini AI Deep Audit' : 'Deep ATS Engine'}
+                    </span>
+                    <span className="font-mono font-bold text-on-surface">
+                      {deepReview.score} / 100
+                    </span>
+                  </div>
+                  <p className="text-on-surface leading-relaxed">{deepReview.summary}</p>
+
+                  {deepReview.jdMatched.length + deepReview.jdMissing.length > 0 && (
+                    <div className="rounded-lg bg-surface-subtle border border-outline-variant p-3 space-y-1.5">
+                      <div>
+                        <strong className="text-secondary">JD Matched: </strong>
+                        <span className="font-mono text-on-surface-variant">
+                          {deepReview.jdMatched.join(' · ') || 'None'}
+                        </span>
+                      </div>
+                      <div>
+                        <strong className="text-tertiary">JD Missing: </strong>
+                        <span className="font-mono text-on-surface-variant">
+                          {deepReview.jdMissing.join(' · ') || 'None'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {deepReview.strengths.length > 0 && (
+                    <div>
+                      <span className="font-semibold text-secondary">Strengths: </span>
+                      <span className="text-on-surface-variant">
+                        {deepReview.strengths.join(' ')}
+                      </span>
+                    </div>
+                  )}
+
+                  {deepReview.suggestedActionVerbs.length > 0 && (
+                    <div>
+                      <span className="font-semibold text-on-surface">Suggested Action Verbs: </span>
+                      <span className="font-mono text-primary">
+                        {deepReview.suggestedActionVerbs.join(' · ')}
+                      </span>
+                    </div>
+                  )}
+
+                  {deepReview.bulletRewrites.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="font-semibold uppercase tracking-wide text-on-surface-variant">
+                        Bullet-Point Rewrites
+                      </h4>
+                      {deepReview.bulletRewrites.map((bw, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-lg bg-surface-subtle border border-outline-variant p-3 space-y-1.5"
+                        >
+                          <p className="text-on-surface-variant line-through">{bw.original}</p>
+                          <p className="font-medium text-on-surface">{bw.improved}</p>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <span className="text-[11px] text-secondary">{bw.reason}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(bw.improved).catch(() => {});
+                                setCopiedRewriteIdx(idx);
+                                window.setTimeout(() => setCopiedRewriteIdx(null), 1500);
+                              }}
+                              className="inline-flex items-center gap-1 font-semibold text-primary hover:underline shrink-0"
+                            >
+                              {copiedRewriteIdx === idx ? (
+                                <>
+                                  <Check className="h-3 w-3" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => onNavigate('templates')}
@@ -1568,8 +2104,18 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                 </button>
               ))}
             </div>
-            <div className="font-mono text-sm font-semibold text-secondary tabular-nums">
-              Readiness: {skillSummary.doneCount} / {skillSummary.total} ({skillSummary.pct}%)
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleDetectSkillsFromResume}
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Read skills from my resume</span>
+              </button>
+              <div className="font-mono text-sm font-semibold text-secondary tabular-nums">
+                Readiness: {skillSummary.doneCount} / {skillSummary.total} ({skillSummary.pct}%)
+              </div>
             </div>
           </div>
 
@@ -1659,6 +2205,64 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
                       </ul>
                     </div>
                   )}
+
+                  {/* Learning Resources for Missing Skills */}
+                  <div className="pt-2 border-t border-outline-variant/60 space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Free Learning Resources
+                    </span>
+                    <ul className="space-y-1.5 text-xs">
+                      {[...skillSummary.missingCore, ...skillSummary.missingOther]
+                        .slice(0, 3)
+                        .map((s) => {
+                          const res = SKILL_STUDY_RESOURCES[s.id];
+                          if (!res) return null;
+                          return (
+                            <li key={s.id}>
+                              <a
+                                href={res.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-medium text-on-surface hover:text-primary hover:underline"
+                              >
+                                → {res.resource}
+                              </a>
+                            </li>
+                          );
+                        })}
+                    </ul>
+                  </div>
+
+                  {/* Recommended Projects for This Track */}
+                  <div className="pt-2 border-t border-outline-variant/60 space-y-1.5">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-secondary">
+                      Projects Building These Skills
+                    </span>
+                    <div className="space-y-1.5">
+                      {(CAREER_TRACKS[skillRole]?.recommendedProjectIds || [])
+                        .slice(0, 2)
+                        .map((pid) => {
+                          const proj = projects.find((p) => p.id === pid || p.slug === pid);
+                          if (!proj) return null;
+                          return (
+                            <button
+                              key={proj.id}
+                              type="button"
+                              onClick={() => onExploreProject(proj)}
+                              className="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-left text-xs hover:border-primary/40"
+                            >
+                              <span className="block font-semibold text-on-surface">
+                                {proj.title}
+                              </span>
+                              <span className="font-mono text-[11px] text-on-surface-variant">
+                                {proj.stack.slice(0, 3).join(' · ')}
+                              </span>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
                 </div>
               )}
 

@@ -6,7 +6,8 @@ interface FooterProps {
     page: PageRoute,
     toolTab?: ToolTabId,
     calcId?: SurvivalCalcId,
-    templateTab?: 'templates' | 'interviews'
+    templateTab?: 'templates' | 'interviews',
+    anchorId?: string
   ) => void;
   onStartCareerDiscovery: () => void;
 }
@@ -131,7 +132,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartCareerDiscove
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('projects')}
+                  onClick={() => onNavigate('projects', undefined, undefined, 'templates', 'project-rules')}
                   className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
                 >
                   Project submission rules
@@ -155,7 +156,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartCareerDiscove
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('about')}
+                  onClick={() => onNavigate('about', undefined, undefined, 'templates', 'contact-section')}
                   className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
                 >
                   Contact
@@ -164,7 +165,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartCareerDiscove
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('about')}
+                  onClick={() => onNavigate('about', undefined, undefined, 'templates', 'contact-section')}
                   className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
                 >
                   For placement cells
@@ -173,7 +174,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartCareerDiscove
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('about')}
+                  onClick={() => onNavigate('about', undefined, undefined, 'templates', 'privacy-section')}
                   className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
                 >
                   Privacy policy
@@ -182,10 +183,19 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartCareerDiscove
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('about')}
+                  onClick={() => onNavigate('about', undefined, undefined, 'templates', 'terms-section')}
                   className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
                 >
                   Terms of service
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admin-login')}
+                  className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
+                >
+                  Admin portal
                 </button>
               </li>
             </ul>

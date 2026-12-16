@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Bookmark, ThumbsUp } from 'lucide-react';
+import { Bell, Bookmark, ThumbsUp } from 'lucide-react';
 import { SURVIVAL_PREVIEWS } from '../data/careerData';
 import type {
+  AnnouncementItem,
   JobListing,
   PageRoute,
   StudentProject,
@@ -13,6 +14,7 @@ import type {
 interface HomePageProps {
   projects: StudentProject[];
   jobs: JobListing[];
+  announcements?: AnnouncementItem[];
   savedJobIds: string[];
   userCgpa: number;
   onChangeUserCgpa: (cgpa: number) => void;
@@ -85,6 +87,7 @@ const HERO_LINE_TWO = ['Prepare', 'for', 'placements.'];
 export const HomePage: React.FC<HomePageProps> = ({
   projects,
   jobs,
+  announcements = [],
   savedJobIds,
   onToggleSaveJob,
   onNavigate,
@@ -152,7 +155,15 @@ export const HomePage: React.FC<HomePageProps> = ({
     },
   ];
 
-  const featuredJobs = jobs.slice(0, 3);
+  const activeJobsFirst = [
+    ...jobs.filter(
+      (j) => j.status !== 'expired' && !j.deadline.toLowerCase().includes('expired')
+    ),
+    ...jobs.filter(
+      (j) => j.status === 'expired' || j.deadline.toLowerCase().includes('expired')
+    ),
+  ];
+  const featuredJobs = activeJobsFirst.slice(0, 3);
   const featuredProjects = projects.slice(0, 3);
   const survivalPreview = SURVIVAL_PREVIEWS[activeCalc];
 
@@ -247,6 +258,35 @@ export const HomePage: React.FC<HomePageProps> = ({
         </motion.div>
       </header>
 
+      {/* Campus Announcements Strip (when published) */}
+      {announcements.length > 0 && (
+        <section className="mb-4">
+          <div className="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Bell className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0 text-xs sm:text-sm">
+                <span className="font-mono text-[11px] font-semibold text-primary uppercase mr-2">
+                  {announcements[0].category}
+                </span>
+                <span className="font-semibold text-on-surface">{announcements[0].title}</span>
+                <span className="hidden md:inline text-on-surface-variant ml-2">
+                  — {announcements[0].description}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('jobs')}
+              className="text-xs font-semibold text-primary hover:underline shrink-0"
+            >
+              View drives →
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* === 2. HOW CAREER NEST WORKS (5 STEPS) === */}
       <section
         id="how-careernest-works"
@@ -268,7 +308,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               type="button"
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: true, amount: 'some' }}
               transition={{
                 duration: 0.65,
                 delay: idx * 0.06,
@@ -323,7 +363,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               key={tool.id}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
+              viewport={{ once: true, amount: 'some' }}
               transition={{
                 duration: 0.65,
                 delay: (idx % 4) * 0.06,
@@ -354,7 +394,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
+            viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.7, delay: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
             onPointerMove={handleSpotlightMove}
             className="spotlight-card glass-card rounded-[24px] p-6 sm:col-span-2 lg:col-span-4 mt-2"
@@ -465,7 +505,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 key={job.id}
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
+                viewport={{ once: true, amount: 'some' }}
                 transition={{
                   duration: 0.65,
                   delay: idx * 0.08,
@@ -607,7 +647,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 key={proj.id}
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
+                viewport={{ once: true, amount: 'some' }}
                 transition={{
                   duration: 0.65,
                   delay: idx * 0.08,
@@ -676,7 +716,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
+        viewport={{ once: true, amount: 'some' }}
         transition={{ duration: 0.75, ease: [0.2, 0.8, 0.2, 1] }}
         className="mt-4 mb-[90px] rounded-[36px] final-cta-banner px-7 py-10 sm:p-16 text-white"
       >

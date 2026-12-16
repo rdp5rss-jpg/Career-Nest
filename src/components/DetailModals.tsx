@@ -69,7 +69,14 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         </div>
 
         <div className="p-6 space-y-6">
-          <ProjectArtwork variant={project.artworkVariant} title={project.title} />
+          <ProjectArtwork
+            variant={project.artworkVariant}
+            title={project.title}
+            domain={project.domain}
+            stack={project.stack}
+            difficulty={project.difficulty}
+            buildTime={project.buildTime}
+          />
 
           <div className="grid grid-cols-3 gap-3">
             {project.metrics.map((m) => (
@@ -138,7 +145,29 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {project.githubUrl && (
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:bg-surface-subtle"
+                >
+                  <span>GitHub</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              )}
+              {project.liveDemoUrl && (
+                <a
+                  href={project.liveDemoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-primary hover:bg-wash-lavender"
+                >
+                  <span>Live Demo</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => onToggleUpvote(project.id)}
@@ -202,6 +231,8 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
   if (!job) return null;
 
   const clearsCgpa = userCgpa >= job.minCgpa;
+  const isExpired =
+    job.status === 'expired' || job.deadline.toLowerCase().includes('expired');
 
   return (
     <div
@@ -326,11 +357,13 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
 
             <button
               type="button"
-              disabled={applied}
+              disabled={applied || isExpired}
               onClick={() => onApply(job.id)}
               className={`inline-flex items-center gap-1.5 rounded-full px-6 py-2.5 text-xs font-semibold transition-all ${
                 applied
                   ? 'bg-wash-mint text-secondary border border-secondary/30 cursor-default'
+                  : isExpired
+                  ? 'bg-surface-container text-outline border border-outline-variant cursor-not-allowed'
                   : 'btn-shimmer bg-primary text-on-primary shadow-sm hover:-translate-y-0.5'
               }`}
             >
@@ -339,6 +372,8 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                   <CheckCircle2 className="h-4 w-4" />
                   <span>Application Submitted</span>
                 </>
+              ) : isExpired ? (
+                <span>Applications Closed (Expired)</span>
               ) : (
                 <>
                   <span>{job.easyApply ? 'Easy Apply' : 'Apply Now'}</span>

@@ -6,7 +6,20 @@ export type PageRoute =
   | 'templates'
   | 'about'
   | 'login'
-  | 'register';
+  | 'register'
+  | 'admin'
+  | 'admin-login';
+
+export type AdminSection =
+  | 'overview'
+  | 'jobs'
+  | 'jobs-create'
+  | 'projects'
+  | 'students'
+  | 'applications'
+  | 'announcements'
+  | 'contacts'
+  | 'settings';
 
 export type ToolTabId =
   | 'quiz'
@@ -25,6 +38,7 @@ export type SurvivalCalcId =
 
 export interface StudentProject {
   id: string;
+  slug?: string;
   title: string;
   tagline: string;
   domain: string;
@@ -52,7 +66,8 @@ export interface StudentProject {
     | 'querylens'
     | 'mockmesh'
     | 'hostelpass'
-    | 'traceguard';
+    | 'traceguard'
+    | 'dynamic';
   summary: string;
   problemStatement: string;
   architectureHighlights: string[];
@@ -60,11 +75,16 @@ export interface StudentProject {
   milestones: string[];
   upvotes: number;
   repoSlug: string;
+  githubUrl?: string;
+  liveDemoUrl?: string;
+  authorId?: string;
+  status?: 'pending' | 'approved' | 'rejected';
   featured?: boolean;
 }
 
 export interface JobListing {
   id: string;
+  slug?: string;
   company: string;
   companyInitials: string;
   role: string;
@@ -86,6 +106,8 @@ export interface JobListing {
   overview: string;
   responsibilities: string[];
   interviewRounds: string[];
+  applicationUrl?: string;
+  status?: 'active' | 'expired' | 'draft';
   featured?: boolean;
 }
 
@@ -144,3 +166,91 @@ export interface FaqItem {
   question: string;
   answer: string;
 }
+
+export interface AuthUser {
+  id: string;
+  fullName: string;
+  email: string;
+  role: 'student' | 'admin';
+  accountStatus: 'active' | 'suspended';
+  college: string;
+  branch: string;
+  graduationYear: number;
+  cgpa: number;
+  backlogs: number;
+  bio: string;
+  skillsChecked: string[];
+  savedJobIds: string[];
+  savedProjectIds: string[];
+  interviewNotes: Record<string, string>;
+  createdAt?: string;
+}
+
+export interface ApplicationRecord {
+  id: string;
+  studentId: string;
+  jobId: string;
+  status: 'applied' | 'shortlisted' | 'interviewing' | 'rejected' | 'offered';
+  note: string;
+  appliedAt: string;
+  job?: JobListing | null;
+  student?: AuthUser | null;
+}
+
+export interface AnnouncementItem {
+  id: string;
+  title: string;
+  description: string;
+  category: 'Placement Drive' | 'Workshop' | 'Platform Update' | 'Deadline Alert';
+  published: boolean;
+  createdAt: string;
+}
+
+export interface ContactMessageRecord {
+  id: string;
+  name: string;
+  email: string;
+  roleType: 'student' | 'tpo' | 'recruiter';
+  subject: string;
+  message: string;
+  status: 'new' | 'in_review' | 'resolved';
+  adminNote: string;
+  createdAt: string;
+}
+
+export interface QuizResultRecord {
+  id: string;
+  studentId: string;
+  answers: Record<string, string>;
+  recommendedTrack: CareerTrackId;
+  scores: Record<string, number>;
+  topScore: number;
+  aiAdvice: string;
+  createdAt: string;
+}
+
+export interface AtsAnalysisResult {
+  mode: 'gemini' | 'heuristic';
+  score: number;
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  matchedKeywords: string[];
+  missingKeywords: string[];
+  jdMatched: string[];
+  jdMissing: string[];
+  suggestedActionVerbs: string[];
+  recommendedSkills: string[];
+  bulletRewrites: { original: string; improved: string; reason: string }[];
+}
+
+export interface InterviewFeedbackResult {
+  mode: 'gemini' | 'heuristic';
+  score: number;
+  verdict: string;
+  coveredSignals: string[];
+  missedSignals: string[];
+  coachingTip: string;
+  suggestedOpening: string;
+}
+

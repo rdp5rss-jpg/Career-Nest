@@ -19,12 +19,14 @@ interface NavbarProps {
     page: PageRoute,
     toolTab?: ToolTabId,
     calcId?: SurvivalCalcId,
-    templateTab?: 'templates' | 'interviews'
+    templateTab?: 'templates' | 'interviews',
+    anchorId?: string
   ) => void;
   onStartCareerDiscovery: () => void;
   onOpenSearch: () => void;
   onOpenLogin: () => void;
   studentName: string | null;
+  userRole?: 'student' | 'admin' | null;
   savedCount: number;
 }
 
@@ -52,6 +54,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenSearch,
   onOpenLogin,
   studentName,
+  userRole,
   savedCount,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -143,7 +146,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         initial={{ opacity: 0, y: -24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.75, ease: [0.2, 0.8, 0.2, 1] }}
-        className="pointer-events-auto mx-auto flex w-full max-w-[1100px] items-center justify-between gap-6 rounded-full glass-card py-2.5 pl-[18px] pr-3"
+        className="pointer-events-auto mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2 lg:gap-5 rounded-full glass-card py-2.5 pl-4 pr-2.5 lg:pl-[18px] lg:pr-3"
       >
         {/* Zone 1: Brand Wordmark */}
         <button
@@ -167,7 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         {/* Zone 2: Clean Single-Line Nav Links with Tools Dropdown */}
-        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-0.5 lg:gap-1">
           {NAV_ITEMS.map((item) => {
             const active = currentPage === item.id;
 
@@ -184,8 +187,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     type="button"
                     aria-expanded={toolsOpen}
                     aria-haspopup="menu"
-                    onClick={() => setToolsOpen((prev) => !prev)}
-                    className={`relative inline-flex items-center gap-1 px-[15px] py-2 rounded-full text-[14px] font-medium whitespace-nowrap shrink-0 transition-all duration-200 ${
+                    onClick={() => {
+                      if (toolsOpen) {
+                        handleLinkClick('tools', 'quiz');
+                      } else {
+                        setToolsOpen(true);
+                      }
+                    }}
+                    className={`relative inline-flex items-center gap-1 px-2.5 lg:px-[14px] py-2 rounded-full text-[13.5px] lg:text-[14px] font-medium whitespace-nowrap shrink-0 transition-all duration-200 ${
                       toolsOpen
                         ? 'ring-2 ring-primary/80 bg-white text-on-surface font-semibold'
                         : active
@@ -250,7 +259,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleLinkClick(item.id)}
-                className={`relative px-[15px] py-2 rounded-full text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200 ${
+                className={`relative px-2.5 lg:px-[14px] py-2 rounded-full text-[13.5px] lg:text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200 ${
                   active
                     ? 'bg-primary/10 text-primary font-semibold'
                     : 'text-on-surface-variant hover:bg-primary/10 hover:text-primary'
@@ -267,14 +276,38 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Log in + Get started */}
-        <div className="flex shrink-0 items-center gap-2">
+        {/* Zone 3: Search + Log in + Get started / Admin */}
+        <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Quick search (Ctrl+K)"
+            title="Quick search (Ctrl+K)"
+            className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-white/75 text-on-surface-variant hover:text-primary hover:bg-white transition-colors shrink-0"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+
+          {userRole === 'admin' && (
+            <button
+              type="button"
+              onClick={() => handleLinkClick('admin')}
+              className={`hidden sm:inline-flex items-center rounded-full px-3 py-1.5 text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                currentPage === 'admin'
+                  ? 'bg-on-surface text-surface'
+                  : 'bg-secondary/15 text-secondary hover:bg-secondary/25'
+              }`}
+            >
+              Admin
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenLogin}
-            className="hidden sm:inline-flex items-center rounded-full px-4 py-[9px] text-[14px] font-semibold text-on-surface hover:text-primary hover:bg-primary/10 transition-colors whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex items-center rounded-full px-3 lg:px-4 py-[8px] text-[13.5px] lg:text-[14px] font-semibold text-on-surface hover:text-primary hover:bg-primary/10 transition-colors whitespace-nowrap shrink-0 max-w-[130px] truncate"
           >
-            <span>{studentName ? studentName : 'Log in'}</span>
+            <span className="truncate">{studentName ? studentName : 'Log in'}</span>
           </button>
 
           <button
@@ -283,7 +316,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               setToolsOpen(false);
               onStartCareerDiscovery();
             }}
-            className="btn-aurora-primary hidden sm:inline-flex items-center gap-1.5 rounded-full px-[18px] py-[9px] text-[14px] font-semibold whitespace-nowrap shrink-0"
+            className="btn-aurora-primary hidden sm:inline-flex items-center gap-1.5 rounded-full px-3.5 lg:px-[18px] py-[8px] text-[13.5px] lg:text-[14px] font-semibold whitespace-nowrap shrink-0"
           >
             <span>Get started</span>
             <span aria-hidden="true">→</span>

@@ -79,7 +79,7 @@ export const INITIAL_PROJECTS: StudentProject[] = [
     authorInitials: 'NI',
     campus: 'Student Builder · HealthTech',
     accentTone: 'mint',
-    artworkVariant: 'pulsecheck',
+    artworkVariant: 'dynamic',
     summary:
       'An AI-powered healthcare assistant designed to help rural and low-literacy users understand common health symptoms and access basic health guidance through voice-based interaction and multilingual support.',
     problemStatement:
@@ -116,7 +116,7 @@ export const INITIAL_PROJECTS: StudentProject[] = [
     authorInitials: 'OR',
     campus: 'Student Builder · Full Stack',
     accentTone: 'lavender',
-    artworkVariant: 'splitflow',
+    artworkVariant: 'dynamic',
     summary:
       'A full-stack roommate expense tracker allowing shared rooms and hostels to log rent, groceries, and utility splits cleanly in MongoDB.',
     problemStatement:
@@ -143,19 +143,19 @@ export const INITIAL_PROJECTS: StudentProject[] = [
   {
     id: 'elearni-platform',
     title: 'Elearni Learning platform',
-    tagline: 'E learning platform, where studends can learn course',
+    tagline: 'E-learning platform where students can learn courses',
     domain: 'Web Development',
     category: 'EdTech',
     difficulty: 'Beginner',
     buildTime: '2-3 weeks',
-    stack: ['Html', 'css', 'js'],
+    stack: ['HTML', 'CSS', 'JS'],
     author: 'Sanvika',
     authorInitials: 'SA',
     campus: 'Student Builder · Web Development',
     accentTone: 'sky',
-    artworkVariant: 'studyorbit',
+    artworkVariant: 'dynamic',
     summary:
-      'E learning platform, where studends can learn course with structured lessons, progress tracking, and clean responsive web navigation.',
+      'E-learning platform where students can learn courses with structured lessons, progress tracking, and clean responsive web navigation.',
     problemStatement:
       'Students looking for structured beginner-friendly lessons often deal with cluttered portals instead of straightforward course views.',
     architectureHighlights: [
@@ -189,7 +189,7 @@ export const INITIAL_PROJECTS: StudentProject[] = [
     authorInitials: 'P.',
     campus: 'Student Builder · MERN Stack',
     accentTone: 'lavender',
-    artworkVariant: 'querylens',
+    artworkVariant: 'dynamic',
     summary: 'Library Management Project developed using Mern stack.',
     problemStatement:
       'College libraries need fast book search, issue/return logs, and member overdue tracking in one searchable dashboard.',
@@ -225,7 +225,7 @@ export const INITIAL_PROJECTS: StudentProject[] = [
     authorInitials: 'P.',
     campus: 'Student Builder · Applied AI',
     accentTone: 'mint',
-    artworkVariant: 'vectorvault',
+    artworkVariant: 'dynamic',
     summary:
       'An AI-powered web application that generates ethical, platform-specific articles and social media content from text prompts and event poster images using Google Gemini API.',
     problemStatement:
@@ -260,7 +260,7 @@ export const INITIAL_PROJECTS: StudentProject[] = [
     authorInitials: 'P.',
     campus: 'Student Builder · Campus Portal',
     accentTone: 'sky',
-    artworkVariant: 'hostelpass',
+    artworkVariant: 'dynamic',
     summary: 'Talent enrichment portal, where a college management can manage all their events.',
     problemStatement:
       'College clubs and faculty coordinators lack a unified portal to announce events, manage student registrations, and publish schedules.',
@@ -294,7 +294,7 @@ export const INITIAL_PROJECTS: StudentProject[] = [
     authorInitials: 'AK',
     campus: 'COEP Technological University, Pune',
     accentTone: 'mint',
-    artworkVariant: 'pulsecheck',
+    artworkVariant: 'dynamic',
     summary:
       'Reduces campus infirmary walk-in congestion by letting students describe symptoms in English, Hindi, or Marathi and routing urgent cases to on-duty doctors with pre-filled intake notes.',
     problemStatement:
@@ -331,7 +331,7 @@ export const INITIAL_PROJECTS: StudentProject[] = [
     authorInitials: 'RM',
     campus: 'NIT Surathkal',
     accentTone: 'lavender',
-    artworkVariant: 'splitflow',
+    artworkVariant: 'dynamic',
     summary:
       'Automates minimum-transaction debt simplification across hostel wings, generates zero-friction UPI deep links, and breaks down canteen vs grocery spending by semester.',
     problemStatement:
@@ -723,7 +723,7 @@ export const JOBS_LISTINGS: JobListing[] = [
     id: 'cisco-sde',
     company: 'Cisco',
     companyInitials: 'C',
-    role: 'Software Enginnering',
+    role: 'Software Engineering',
     workMode: 'Hybrid',
     jobType: 'Full-time',
     compensation: '10-14LPA',

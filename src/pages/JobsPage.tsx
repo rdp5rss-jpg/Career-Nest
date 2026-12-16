@@ -7,16 +7,18 @@ import {
   MapPin,
   Search,
 } from 'lucide-react';
-import type { JobListing } from '../types';
+import type { ApplicationRecord, JobListing } from '../types';
 
 interface JobsPageProps {
   jobs: JobListing[];
   savedJobIds: string[];
   appliedJobIds: string[];
+  applications?: ApplicationRecord[];
   userCgpa: number;
   onChangeUserCgpa: (cgpa: number) => void;
   onToggleSaveJob: (id: string) => void;
   onApplyJob: (id: string) => void;
+  onWithdrawApplication?: (applicationId: string) => void;
   onInspectJob: (job: JobListing) => void;
 }
 
@@ -24,10 +26,12 @@ export const JobsPage: React.FC<JobsPageProps> = ({
   jobs,
   savedJobIds,
   appliedJobIds,
+  applications = [],
   userCgpa,
   onChangeUserCgpa,
   onToggleSaveJob,
   onApplyJob,
+  onWithdrawApplication,
   onInspectJob,
 }) => {
   const [search, setSearch] = useState('');
@@ -74,6 +78,13 @@ export const JobsPage: React.FC<JobsPageProps> = ({
 
   const activeJob =
     filtered.find((j) => j.id === selectedJobId) || filtered[0] || null;
+  const activeJobExpired = Boolean(
+    activeJob &&
+      (activeJob.status === 'expired' || activeJob.deadline.toLowerCase().includes('expired'))
+  );
+  const activeApplication = activeJob
+    ? applications.find((a) => a.jobId === activeJob.id)
+    : undefined;
 
   const getLogoTone = (tone: JobListing['accentTone']) => {
     switch (tone) {
@@ -301,6 +312,8 @@ export const JobsPage: React.FC<JobsPageProps> = ({
               const saved = savedJobIds.includes(job.id);
               const applied = appliedJobIds.includes(job.id);
               const eligible = userCgpa >= job.minCgpa;
+              const isExpired =
+                job.status === 'expired' || job.deadline.toLowerCase().includes('expired');
 
               return (
                 <div
@@ -382,6 +395,10 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                       <span className="inline-flex items-center gap-1 font-semibold text-secondary shrink-0">
                         <CheckCircle2 className="h-3 w-3" />
                         Applied
+                      </span>
+                    ) : isExpired ? (
+                      <span className="rounded-full bg-error-container px-2 py-0.5 font-mono text-[10px] font-semibold text-on-error-container shrink-0">
+                        Expired
                       </span>
                     ) : (
                       <span
@@ -535,28 +552,43 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  disabled={appliedJobIds.includes(activeJob.id)}
-                  onClick={() => onApplyJob(activeJob.id)}
-                  className={`inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold transition-all ${
-                    appliedJobIds.includes(activeJob.id)
-                      ? 'bg-wash-mint text-secondary border border-secondary/30 cursor-default'
-                      : 'btn-shimmer bg-on-surface text-surface hover:bg-primary'
-                  }`}
-                >
-                  {appliedJobIds.includes(activeJob.id) ? (
-                    <>
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>Application Submitted</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>1-Click Easy Apply</span>
-                      <ArrowUpRight className="h-4 w-4" />
-                    </>
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeApplication && onWithdrawApplication && (
+                    <button
+                      type="button"
+                      onClick={() => onWithdrawApplication(activeApplication.id)}
+                      className="rounded-full border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-tertiary hover:bg-wash-rose"
+                    >
+                      Withdraw ({activeApplication.status})
+                    </button>
                   )}
-                </button>
+                  <button
+                    type="button"
+                    disabled={appliedJobIds.includes(activeJob.id) || activeJobExpired}
+                    onClick={() => onApplyJob(activeJob.id)}
+                    className={`inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold transition-all ${
+                      appliedJobIds.includes(activeJob.id)
+                        ? 'bg-wash-mint text-secondary border border-secondary/30 cursor-default'
+                        : activeJobExpired
+                        ? 'bg-surface-container text-outline border border-outline-variant cursor-not-allowed'
+                        : 'btn-shimmer bg-on-surface text-surface hover:bg-primary'
+                    }`}
+                  >
+                    {appliedJobIds.includes(activeJob.id) ? (
+                      <>
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Application Submitted</span>
+                      </>
+                    ) : activeJobExpired ? (
+                      <span>Applications Closed (Expired)</span>
+                    ) : (
+                      <>
+                        <span>1-Click Easy Apply</span>
+                        <ArrowUpRight className="h-4 w-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </aside>
           )}

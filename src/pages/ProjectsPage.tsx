@@ -2,22 +2,51 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Bookmark,
+  ChevronDown,
+  Edit3,
   Plus,
   Search,
+  ShieldCheck,
   ThumbsUp,
+  Trash2,
   X,
 } from 'lucide-react';
-import type { StudentProject } from '../types';
+import type { AuthUser, StudentProject } from '../types';
 import { ProjectArtwork } from '../components/ProjectArtwork';
 
 interface ProjectsPageProps {
-  projects: StudentProject[];
+  projects: (StudentProject & { upvotedByMe?: boolean })[];
+  currentUser: AuthUser | null;
   savedProjectIds: string[];
   upvotedProjectIds: string[];
   onToggleSave: (id: string) => void;
   onToggleUpvote: (id: string) => void;
   onExploreProject: (project: StudentProject) => void;
-  onAddProject: (project: StudentProject) => void;
+  onAddProject: (payload: {
+    title: string;
+    tagline: string;
+    category: StudentProject['category'];
+    difficulty: StudentProject['difficulty'];
+    technologies: string[];
+    authorName: string;
+    campus: string;
+    githubUrl?: string;
+    liveDemoUrl?: string;
+  }) => Promise<boolean>;
+  onUpdateProject: (
+    projectId: string,
+    payload: {
+      title: string;
+      tagline: string;
+      category: StudentProject['category'];
+      difficulty: StudentProject['difficulty'];
+      technologies: string[];
+      campus: string;
+      githubUrl?: string;
+      liveDemoUrl?: string;
+    }
+  ) => Promise<boolean>;
+  onDeleteProject: (projectId: string) => Promise<void>;
 }
 
 const CATEGORIES = [
@@ -44,12 +73,15 @@ const POPULAR_TOPICS = [
 
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   projects,
+  currentUser,
   savedProjectIds,
   upvotedProjectIds,
   onToggleSave,
   onToggleUpvote,
   onExploreProject,
   onAddProject,
+  onUpdateProject,
+  onDeleteProject,
 }) => {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('All');
@@ -57,15 +89,21 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   const [durationFilter, setDurationFilter] = useState<'All' | '1-2' | '2-3' | '3-4' | '4+'>('All');
   const [sortBy, setSortBy] = useState<'newest' | 'upvoted'>('newest');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StudentProject | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Submit form state
+  // Submit / Edit form state
   const [formTitle, setFormTitle] = useState('');
-  const [formAuthor, setFormAuthor] = useState('');
-  const [formCampus, setFormCampus] = useState('');
+  const [formAuthor, setFormAuthor] = useState(currentUser?.fullName || '');
+  const [formCampus, setFormCampus] = useState(currentUser?.college || '');
   const [formCategory, setFormCategory] = useState<StudentProject['category']>('Full Stack');
   const [formDifficulty, setFormDifficulty] = useState<StudentProject['difficulty']>('Intermediate');
   const [formStack, setFormStack] = useState('');
+  const [formGithub, setFormGithub] = useState('');
+  const [formLiveDemo, setFormLiveDemo] = useState('');
   const [formTagline, setFormTagline] = useState('');
   const [formError, setFormError] = useState('');
 
@@ -99,62 +137,72 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
     return list;
   }, [projects, category, difficulty, durationFilter, sortBy, savedOnly, savedProjectIds, upvotedProjectIds, search]);
 
-  const handleCreateProject = (e: React.FormEvent) => {
+  const openNewProjectModal = () => {
+    setEditingProjectId(null);
+    setFormTitle('');
+    setFormAuthor(currentUser?.fullName || '');
+    setFormCampus(currentUser?.college || '');
+    setFormCategory('Full Stack');
+    setFormDifficulty('Intermediate');
+    setFormStack('');
+    setFormGithub('');
+    setFormLiveDemo('');
+    setFormTagline('');
+    setFormError('');
+    setSubmitOpen(true);
+  };
+
+  const openEditProjectModal = (proj: StudentProject) => {
+    setEditingProjectId(proj.id);
+    setFormTitle(proj.title);
+    setFormAuthor(proj.author);
+    setFormCampus(proj.campus);
+    setFormCategory(proj.category);
+    setFormDifficulty(proj.difficulty);
+    setFormStack(proj.stack.join(', '));
+    setFormGithub(proj.githubUrl || '');
+    setFormLiveDemo(proj.liveDemoUrl || '');
+    setFormTagline(proj.tagline);
+    setFormError('');
+    setSubmitOpen(true);
+  };
+
+  const handleCreateOrUpdateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim() || !formAuthor.trim() || !formTagline.trim()) {
       setFormError('Please provide project title, your name, and a concise summary.');
       return;
     }
-    const initials = formAuthor
-      .trim()
-      .split(/\s+/)
-      .map((w) => w[0]?.toUpperCase() || '')
-      .join('')
-      .slice(0, 2);
 
     const stackItems = formStack
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const newProject: StudentProject = {
-      id: `custom-${Date.now()}`,
+    setSubmitting(true);
+    setFormError('');
+
+    const payload = {
       title: formTitle.trim(),
       tagline: formTagline.trim(),
-      domain: `${formCategory} · Student Build`,
       category: formCategory,
       difficulty: formDifficulty,
-      buildTime: '2-3 weeks',
-      stack: stackItems.length > 0 ? stackItems : ['React', 'TypeScript'],
-      author: formAuthor.trim(),
-      authorInitials: initials || 'ST',
+      technologies: stackItems.length > 0 ? stackItems : ['React', 'TypeScript'],
+      authorName: formAuthor.trim(),
       campus: formCampus.trim() || 'Campus Builder',
-      accentTone: 'lavender',
-      artworkVariant: 'splitflow',
-      summary: formTagline.trim(),
-      problemStatement: 'Submitted directly via the Career Nest Student Projects workspace.',
-      architectureHighlights: [
-        'Clean modular UI & state persistence',
-        'Documented setup & local verification steps',
-      ],
-      metrics: [
-        { label: 'Build Scope', value: formDifficulty },
-        { label: 'Timeline', value: '2–3 wks' },
-        { label: 'Stack Size', value: String(Math.max(2, stackItems.length)) },
-      ],
-      milestones: ['Phase 1: Core Architecture', 'Phase 2: Polish & Demo Walkthrough'],
-      upvotes: 1,
-      repoSlug: 'student-build/project',
+      githubUrl: formGithub.trim() || undefined,
+      liveDemoUrl: formLiveDemo.trim() || undefined,
     };
 
-    onAddProject(newProject);
-    setFormTitle('');
-    setFormAuthor('');
-    setFormCampus('');
-    setFormStack('');
-    setFormTagline('');
-    setFormError('');
-    setSubmitOpen(false);
+    const ok = editingProjectId
+      ? await onUpdateProject(editingProjectId, payload)
+      : await onAddProject(payload);
+
+    setSubmitting(false);
+    if (ok) {
+      setSubmitOpen(false);
+      setEditingProjectId(null);
+    }
   };
 
   return (
@@ -172,7 +220,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
         <button
           type="button"
-          onClick={() => setSubmitOpen(true)}
+          onClick={openNewProjectModal}
           className="btn-aurora-primary inline-flex w-fit items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0"
         >
           <Plus className="h-4 w-4" />
@@ -308,7 +356,14 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
           <section className="mb-10 glass-panel rounded-2xl border border-outline-variant p-6 sm:p-8 bg-gradient-to-r from-wash-lavender/60 via-surface to-wash-sky/60">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-6">
-                <ProjectArtwork variant={spotlight.artworkVariant} title={spotlight.title} />
+                <ProjectArtwork
+                  variant={spotlight.artworkVariant}
+                  title={spotlight.title}
+                  domain={spotlight.domain}
+                  stack={spotlight.stack}
+                  difficulty={spotlight.difficulty}
+                  buildTime={spotlight.buildTime}
+                />
               </div>
               <div className="lg:col-span-6 space-y-4">
                 <div className="flex items-center justify-between text-xs font-mono">
@@ -382,7 +437,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
           {filtered.map((proj) => {
             const saved = savedProjectIds.includes(proj.id);
-            const upvoted = upvotedProjectIds.includes(proj.id);
+            const upvoted = Boolean(proj.upvotedByMe || upvotedProjectIds.includes(proj.id));
+            const isOwner = Boolean(currentUser && proj.authorId && proj.authorId === currentUser.id);
 
             return (
               <article
@@ -391,13 +447,31 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               >
                 <div>
                   <div className="p-3 pb-0">
-                    <ProjectArtwork variant={proj.artworkVariant} title={proj.title} />
+                    <ProjectArtwork
+                      variant={proj.artworkVariant}
+                      title={proj.title}
+                      domain={proj.domain}
+                      stack={proj.stack}
+                      difficulty={proj.difficulty}
+                      buildTime={proj.buildTime}
+                    />
                   </div>
                   <div className="p-6">
                     <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide">
                       <span className="text-secondary">{proj.domain}</span>
                       <span className="font-mono text-on-surface-variant">{proj.difficulty}</span>
                     </div>
+                    {proj.status && proj.status !== 'approved' && (
+                      <span
+                        className={`mt-2 inline-block rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                          proj.status === 'pending'
+                            ? 'bg-warning-container text-on-warning-container'
+                            : 'bg-error-container text-on-error-container'
+                        }`}
+                      >
+                        {proj.status === 'pending' ? 'Pending Admin Approval' : 'Rejected'}
+                      </span>
+                    )}
                     <h2 className="font-headline text-lg font-semibold text-on-surface mt-1.5">
                       {proj.title}
                     </h2>
@@ -426,6 +500,28 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {isOwner && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditProjectModal(proj)}
+                          aria-label={`Edit ${proj.title}`}
+                          title="Edit project"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:text-primary"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(proj)}
+                          aria-label={`Delete ${proj.title}`}
+                          title="Delete project"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:text-error"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => onToggleUpvote(proj.id)}
@@ -437,7 +533,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                       }`}
                     >
                       <ThumbsUp className="h-3 w-3" />
-                      <span>{proj.upvotes + (upvoted ? 1 : 0)}</span>
+                      <span>{proj.upvotes + (!proj.upvotedByMe && upvotedProjectIds.includes(proj.id) ? 1 : 0)}</span>
                     </button>
                     <button
                       type="button"
@@ -467,22 +563,62 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
         </div>
       )}
 
-      {/* Submit Project Modal */}
+      {/* Project Submission Rules */}
+      <section
+        id="project-rules"
+        className="mt-10 glass-panel rounded-2xl border border-outline-variant overflow-hidden scroll-mt-24"
+      >
+        <button
+          type="button"
+          onClick={() => setRulesOpen((o) => !o)}
+          className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-surface-subtle transition-colors"
+        >
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            <span className="font-headline text-sm sm:text-base font-bold text-on-surface">
+              Project Submission Rules &amp; Moderation Guidelines
+            </span>
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 text-on-surface-variant transition-transform ${
+              rulesOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+        {rulesOpen && (
+          <div className="px-6 pb-5 pt-2 border-t border-outline-variant/60 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-on-surface-variant leading-relaxed">
+            <div>
+              <strong className="block text-on-surface mb-1">1. Original Student Work</strong>
+              Submit builds you created or co-authored with a clear GitHub repo or live demo link.
+            </div>
+            <div>
+              <strong className="block text-on-surface mb-1">2. Honest Metrics</strong>
+              Describe real problem statements and stack choices without fabricated user numbers.
+            </div>
+            <div>
+              <strong className="block text-on-surface mb-1">3. Admin Review Queue</strong>
+              New submissions appear immediately in your workspace and enter the public showcase once approved.
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Submit / Edit Project Modal */}
       {submitOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 backdrop-blur-xs p-4"
           onClick={() => setSubmitOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Submit a Student Project"
+          aria-label={editingProjectId ? 'Edit Student Project' : 'Submit a Student Project'}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-outline-variant bg-surface p-6 shadow-2xl"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-outline-variant pb-4">
               <h2 className="font-headline text-xl font-bold text-on-surface">
-                Submit Your Project
+                {editingProjectId ? 'Edit Your Project' : 'Submit Your Project'}
               </h2>
               <button
                 type="button"
@@ -493,7 +629,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleCreateProject} className="mt-4 space-y-4">
+            <form onSubmit={handleCreateOrUpdateProject} className="mt-4 space-y-4">
               {formError && (
                 <p className="rounded-lg bg-error-container px-3 py-2 text-xs font-medium text-on-error-container">
                   {formError}
@@ -576,6 +712,29 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                 />
               </label>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-on-surface">GitHub URL</span>
+                  <input
+                    type="url"
+                    value={formGithub}
+                    onChange={(e) => setFormGithub(e.target.value)}
+                    placeholder="https://github.com/user/repo"
+                    className="w-full rounded-lg border border-outline-variant px-3.5 py-2 text-sm focus:border-primary focus:outline-none"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-on-surface">Live Demo URL</span>
+                  <input
+                    type="url"
+                    value={formLiveDemo}
+                    onChange={(e) => setFormLiveDemo(e.target.value)}
+                    placeholder="https://your-demo.vercel.app"
+                    className="w-full rounded-lg border border-outline-variant px-3.5 py-2 text-sm focus:border-primary focus:outline-none"
+                  />
+                </label>
+              </div>
+
               <label className="block space-y-1">
                 <span className="text-xs font-semibold text-on-surface">Short Tagline &amp; Impact *</span>
                 <textarea
@@ -597,12 +756,57 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="rounded-full bg-primary px-5 py-2 text-xs font-semibold text-on-primary hover:opacity-95"
+                  disabled={submitting}
+                  className="rounded-full bg-primary px-5 py-2 text-xs font-semibold text-on-primary hover:opacity-95 disabled:opacity-60"
                 >
-                  Publish to Catalog
+                  {submitting
+                    ? 'Saving...'
+                    : editingProjectId
+                    ? 'Save Changes'
+                    : 'Submit Project'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Project Confirmation */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 backdrop-blur-xs p-4"
+          onClick={() => setDeleteTarget(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-outline-variant bg-surface p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-headline text-lg font-bold text-on-surface">Delete project?</h3>
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              Are you sure you want to remove <strong>{deleteTarget.title}</strong>? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-full border border-outline-variant px-4 py-2 text-xs font-semibold text-on-surface-variant"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const targetId = deleteTarget.id;
+                  setDeleteTarget(null);
+                  await onDeleteProject(targetId);
+                }}
+                className="rounded-full bg-error px-4 py-2 text-xs font-semibold text-white"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}

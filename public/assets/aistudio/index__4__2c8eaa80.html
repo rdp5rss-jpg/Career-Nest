@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Career Nest – Your campus launchpad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfbff; --ink:#1b1b33; --mute:#6b6b88; --line:rgba(120,110,200,.14);
+  --indigo:#6c63ff; --indigo2:#8f86ff; --mint:#5fd6b4; --peach:#ffb9a3; --sky:#8fd0ff;
+  --glass:rgba(255,255,255,.62); --shadow:0 20px 50px -20px rgba(108,99,255,.25);
+  --display:'Bricolage Grotesque',sans-serif; --body:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);background:var(--bg);color:var(--ink);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:3px}
+
+/* Ambient background */
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.aurora i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:float 18s ease-in-out infinite}
+.aurora i:nth-child(1){width:520px;height:520px;background:#d9d5ff;top:-120px;left:-100px}
+.aurora i:nth-child(2){width:460px;height:460px;background:#d3f5ea;top:120px;right:-120px;animation-delay:-6s}
+.aurora i:nth-child(3){width:420px;height:420px;background:#ffe3d9;bottom:-100px;left:35%;animation-delay:-11s}
+@keyframes float{50%{transform:translate(50px,40px) scale(1.12)}}
+
+/* Glass */
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.85);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.9);border-radius:24px}
+
+/* Nav */
+nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);width:min(1100px,calc(100% - 28px));z-index:50;display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 18px;border-radius:999px;animation:drop .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-30px)}}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:18px}
+.logo b{width:32px;height:32px;border-radius:11px;background:linear-gradient(135deg,var(--indigo),var(--indigo2));display:grid;place-items:center;color:#fff;font-size:15px;box-shadow:0 8px 18px -6px var(--indigo)}
+.links{display:flex;gap:4px}
+.links a{padding:8px 15px;border-radius:999px;font-size:14px;font-weight:500;color:var(--mute);transition:.3s}
+.links a:hover,.links a.on{background:rgba(108,99,255,.1);color:var(--indigo)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:999px;font-weight:600;font-size:15px;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.btn.p{background:linear-gradient(135deg,var(--indigo),var(--indigo2));color:#fff;box-shadow:0 14px 28px -10px var(--indigo)}
+.btn.p:hover{transform:translateY(-3px);box-shadow:0 20px 34px -10px var(--indigo)}
+.btn.g{background:var(--glass);border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 20px -12px rgba(0,0,0,.2)}
+.btn.g:hover{transform:translateY(-3px)}
+.btn.sm{padding:9px 18px;font-size:14px}
+
+/* Hero */
+.wrap{width:min(1100px,calc(100% - 40px));margin:auto}
+.hero{padding:170px 0 70px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--indigo);margin-bottom:28px;animation:rise .9s .2s both}
+.pill s{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 0 var(--mint);animation:pulse 2s infinite;text-decoration:none}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(40px,7vw,82px);line-height:1.04;letter-spacing:-.035em}
+h1 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em}
+h1 .w span{display:inline-block;transform:translateY(110%);animation:up 1s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes up{to{transform:none}}
+.grad{background:linear-gradient(100deg,var(--indigo),#4cc9b0,var(--indigo2),var(--indigo));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:250% 0}}
+.sub{max-width:600px;margin:26px auto 36px;color:var(--mute);font-size:18px;animation:rise 1s .9s both}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;animation:rise 1s 1.05s both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+
+/* Live panel */
+.panel{margin:64px auto 0;padding:26px;text-align:left;animation:rise 1.2s 1.2s both}
+.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.dots{display:flex;gap:7px;align-items:center}.dots i{width:11px;height:11px;border-radius:50%}
+.ok{padding:6px 14px;border-radius:999px;background:rgba(95,214,180,.18);color:#1f8f72;font-weight:600}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.mini{padding:22px;border-radius:20px;background:rgba(255,255,255,.7);border:1px solid var(--line);transition:.45s cubic-bezier(.2,.8,.2,1)}
+.mini:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+.mini small{color:var(--mute);font-size:12.5px;font-weight:600}
+.mini h4{font-family:var(--display);font-size:20px;margin:6px 0}
+.mini p{font-size:14px;color:var(--mute)}
+.mini a{display:inline-block;margin-top:12px;font-weight:600;font-size:14px;color:var(--indigo)}
+
+/* Sections */
+section{padding:90px 0}
+.head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:40px}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(30px,4.4vw,48px);letter-spacing:-.03em;line-height:1.1;max-width:600px}
+.more{color:var(--indigo);font-weight:600;font-size:15px}
+.rv{opacity:0;transform:translateY(40px) scale(.98);filter:blur(6px);transition:1s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none;filter:none}
+
+.trio3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{padding:28px;transition:.5s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden}
+.card:hover{transform:translateY(-8px)}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(400px circle at var(--x,50%) var(--y,0),rgba(143,134,255,.16),transparent 60%);opacity:0;transition:.4s;pointer-events:none}
+.card:hover::before{opacity:1}
+.card h3{font-family:var(--display);font-size:22px;margin-bottom:6px}
+.card .t{font-size:13px;color:var(--mute);font-weight:600}
+.big{font-family:var(--display);font-size:46px;font-weight:700;color:var(--indigo);letter-spacing:-.03em}
+input[type=range]{width:100%;margin:18px 0 8px;-webkit-appearance:none;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--indigo) var(--p,50%),#e6e4fb var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:6px solid var(--indigo);box-shadow:0 6px 14px -4px var(--indigo);cursor:grab}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{padding:8px 16px;border-radius:999px;font-size:13.5px;font-weight:600;background:rgba(255,255,255,.8);border:1px solid var(--line);color:var(--mute);transition:.3s}
+.chip:hover{color:var(--indigo)}
+.chip.on{background:linear-gradient(135deg,var(--indigo),var(--indigo2));color:#fff;border-color:transparent;box-shadow:0 10px 20px -8px var(--indigo)}
+.fade{transition:opacity .25s,transform .25s}.fade.o{opacity:0;transform:translateY(8px)}
+
+/* Tools */
+.tools{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:start}
+.list{padding:10px}
+.list button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:16px 18px;border-radius:16px;transition:.35s}
+.list button b{display:block;font-family:var(--display);font-size:18px}
+.list button small{color:var(--mute)}
+.list button:hover{background:rgba(108,99,255,.06)}
+.list button.on{background:linear-gradient(135deg,rgba(108,99,255,.14),rgba(95,214,180,.12));transform:translateX(6px)}
+.list button.on b{color:var(--indigo)}
+.detail{padding:36px;min-height:340px}
+.detail ul{list-style:none;margin:20px 0 28px}
+.detail li{padding:8px 0 8px 32px;position:relative;color:var(--mute)}
+.detail li::before{content:"✓";position:absolute;left:0;top:9px;width:21px;height:21px;border-radius:50%;background:rgba(95,214,180,.22);color:#1f8f72;font-size:12px;display:grid;place-items:center;font-weight:700}
+
+/* Projects */
+.proj{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+.stack{display:grid;gap:20px}
+.shot{border-radius:18px;padding:18px;background:linear-gradient(135deg,rgba(95,214,180,.16),rgba(143,208,255,.18));margin-bottom:20px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;margin-top:9px;border-radius:12px;background:rgba(255,255,255,.8);font-size:14px;animation:slide 5s ease-in-out infinite}
+.row:nth-child(3){animation-delay:.6s}
+@keyframes slide{50%{transform:translateX(6px)}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.stats div{padding:14px;border-radius:16px;background:rgba(255,255,255,.7);border:1px solid var(--line);font-size:13px;color:var(--mute)}
+.stats b{display:block;font-family:var(--display);font-size:24px;color:var(--ink)}
+.tag{font-size:13px;color:var(--mute)}
+.who{display:flex;align-items:center;gap:10px;margin-top:18px;font-weight:600;font-size:14px}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#e1defe,#d3f5ea);display:grid;place-items:center;font-size:12px;color:var(--indigo)}
+
+/* Jobs */
+.jobs{padding:8px}
+.job{display:flex;align-items:center;gap:18px;padding:18px;border-radius:18px;transition:.4s cubic-bezier(.2,.8,.2,1)}
+.job:hover{background:rgba(255,255,255,.85);transform:scale(1.012);box-shadow:var(--shadow)}
+.job.hide{display:none}
+.lg{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-weight:700;color:var(--indigo);background:#e8e6ff;flex:none}
+.job:nth-child(2n) .lg{background:#d9f6ec;color:#1f8f72}
+.job:nth-child(3n) .lg{background:#ffe9e1;color:#d4684a}
+.job .m{flex:1;min-width:0}
+.job h4{font-family:var(--display);font-size:18px;font-weight:600}
+.job h4 span{font-family:var(--body);font-weight:400;color:var(--mute);font-size:14px}
+.job .meta{font-size:13px;color:var(--mute)}
+.pay{text-align:right;font-family:var(--display);font-weight:700;font-size:18px;color:#1f8f72;white-space:nowrap}
+.pay small{display:block;font-family:var(--body);font-weight:500;font-size:12px;color:var(--mute)}
+
+/* CTA */
+.final{margin:20px auto 90px;padding:64px;border-radius:36px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,#6c63ff,#8f86ff 55%,#5fd6b4)}
+.final::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.2);filter:blur(60px);right:-80px;top:-120px;animation:float 12s infinite}
+.final h2{color:#fff;position:relative}.final p{max-width:520px;margin:14px 0 28px;opacity:.9;position:relative}
+.final .btn{background:#fff;color:var(--indigo);position:relative}
+footer{border-top:1px solid var(--line);padding:56px 0;background:rgba(255,255,255,.6)}
+.fg{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:30px}
+footer h5{font-family:var(--display);margin-bottom:12px}
+footer a,footer p{display:block;color:var(--mute);font-size:14.5px;padding:3px 0;transition:.3s}
+footer a:hover{color:var(--indigo);transform:translateX(4px)}
+
+@media(max-width:860px){
+  .links{display:none}.trio,.trio3,.tools,.proj,.fg{grid-template-columns:1fr}
+  .final{padding:40px 26px}.job{flex-wrap:wrap}.hero{padding-top:130px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none;filter:none}h1 .w span{transform:none}}
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+
+<nav class="glass">
+  <a class="logo" href="#"><b>✦</b>Career Nest</a>
+  <div class="links"><a class="on" href="#">Home</a><a href="#tools">Tools</a><a href="#projects">Projects</a><a href="#jobs">Jobs</a><a href="#">Templates</a><a href="#">About</a></div>
+  <a class="btn p sm" href="#">Career Quiz →</a>
+</nav>
+
+<header class="hero wrap">
+  <div class="pill glass"><s></s>New: v2.5 Placement Engine and Skill Matrices</div>
+  <h1>
+    <span class="w"><span style="animation-delay:.35s">Scale</span></span>
+    <span class="w"><span style="animation-delay:.42s">your</span></span>
+    <span class="w"><span style="animation-delay:.49s">campus</span></span>
+    <span class="w"><span style="animation-delay:.56s">journey.</span></span><br>
+    <span class="grad"><span class="w"><span style="animation-delay:.7s">Without</span></span>
+    <span class="w"><span style="animation-delay:.77s">the</span></span>
+    <span class="w"><span style="animation-delay:.84s">friction.</span></span></span>
+  </h1>
+  <p class="sub">One simple launchpad for 2025–2027 placements. Check CGPA cutoffs, test your resume for ATS, and apply to verified fresher roles without switching tabs.</p>
+  <div class="cta"><a class="btn p" href="#">Start Career Quiz →</a><a class="btn g" href="#tools">Explore tools</a></div>
+
+  <div class="panel glass">
+    <div class="bar"><div class="dots"><i style="background:#ff9a9a"></i><i style="background:#ffd58a"></i><i style="background:#8fe3c3"></i>&nbsp; Live from Career Nest</div><span class="ok">✓ All 29 drives verified · 2025–2026 batch</span></div>
+    <div class="trio">
+      <div class="mini"><small>Active track</small><h4>Full-Stack Product</h4><p>6-week roadmap with TypeScript, React and PostgreSQL.</p><a href="#">Launch roadmap →</a></div>
+      <div class="mini"><small>Resume score</small><h4>92 / 100 on ATS</h4><p>Clear keyword check with no table or column traps.</p><a href="#" style="color:#1f8f72">Audit resume →</a></div>
+      <div class="mini"><small>Offer comparison</small><h4>Salary after tax and rent</h4><p>See real take-home after PF and city housing costs.</p><a href="#" style="color:#d4684a">Compare offers →</a></div>
+    </div>
+  </div>
+</header>
+
+<section class="wrap">
+  <div class="trio3">
+    <div class="card glass rv">
+      <span class="t">Eligibility checker</span>
+      <h3 style="margin-top:6px">You clear <span class="big" id="cnt" style="font-size:34px">12</span> of 12 drives</h3>
+      <p class="t" style="font-weight:400">Slide your CGPA to see which roles open up.</p>
+      <input type="range" id="cg" min="5.5" max="10" step=".1" value="8.3">
+      <div style="display:flex;justify-content:space-between" class="t"><span>5.5</span><b id="cgv" style="color:var(--indigo)">8.3 CGPA</b><span>10</span></div>
+    </div>
+    <div class="card glass rv" style="transition-delay:.12s">
+      <span class="t">Track explorer</span>
+      <div class="chips" id="tr"><button class="chip on">Full-Stack</button><button class="chip">Backend</button><button class="chip">AI / ML</button><button class="chip">Analytics</button></div>
+      <div class="fade" id="trb"><h3>Full-Stack Product Engineer</h3><p class="t" style="font-weight:400">TypeScript, React, Node.js, PostgreSQL. Build one real deployed app.</p></div>
+    </div>
+    <div class="card glass rv" style="transition-delay:.24s">
+      <span class="t">Survival kit</span>
+      <div class="chips"><button class="chip on">CGPA</button><button class="chip">Attendance</button><button class="chip">Salary</button></div>
+      <div class="big">8.64</div>
+      <p class="t" style="font-weight:400">You need 8.80 SGPA in Sem 7 to cross the 8.50 tier-1 cutoff.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="tools">
+  <div class="head rv"><h2>Every tool you need before offer day.</h2><a class="more" href="#">Open full toolkit →</a></div>
+  <div class="tools rv">
+    <div class="list glass" id="tl">
+      <button class="on"><span><b>Career Discovery Roadmap</b><small>Personal track finder</small></span>→</button>
+      <button><span><b>ATS Resume Analyzer</b><small>Instant parser check</small></span>→</button>
+      <button><span><b>Skill Intelligence Matrix</b><small>Find your skill gaps</small></span>→</button>
+      <button><span><b>Offer and CTC Comparator</b><small>New tax regime and rent</small></span>→</button>
+      <button><span><b>Templates and Mock Studio</b><small>LaTeX, Markdown, timed rounds</small></span>→</button>
+    </div>
+    <div class="detail glass"><div class="fade" id="dt"></div></div>
+  </div>
+</section>
+
+<section class="wrap" id="projects">
+  <div class="head rv"><h2>Real projects built by students.</h2><a class="more" href="#">Browse all 9 projects →</a></div>
+  <div class="proj">
+    <div class="card glass rv">
+      <div class="shot"><span class="t">Triage queue · live</span>
+        <div class="row"><span>● High fever + migraine</span><span style="color:#c0405a">10:15 AM</span></div>
+        <div class="row"><span>● Sprained ankle intake</span><span style="color:#1f8f72">Dr. Verma · Room 2</span></div></div>
+      <span class="t">Health tech · AI</span><h3>PulseCheck: Smart Triage</h3>
+      <p class="t" style="font-weight:400;margin-top:6px">Students describe symptoms in English, Hindi or Marathi, and urgent cases reach the doctor with notes already filled in.</p>
+      <div class="stats"><div><b>62%</b>Intake time saved</div><div><b>3</b>Languages</div><div><b>1.4s</b>Avg response</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="who" style="margin:0"><span class="av">AK</span>Ananya Kulkarni</div><a class="btn p sm" href="#">View blueprint →</a></div>
+    </div>
+    <div class="stack">
+      <div class="card glass rv" style="transition-delay:.12s"><span class="t">Fintech · 2–3 weeks</span><h3>SplitFlow: Hostel Ledger</h3><p class="t" style="font-weight:400;margin:6px 0">Split roommate expenses with UPI reminders and mess analytics.</p><span class="tag">Next.js · MongoDB · TypeScript</span><div class="who"><span class="av">RM</span>Rohan Mehta</div></div>
+      <div class="card glass rv" style="transition-delay:.24s"><span class="t">Edtech · 3–4 weeks</span><h3>StudyOrbit: Peer Notes</h3><p class="t" style="font-weight:400;margin:6px 0">Semester notes, lab manuals and previous-year questions in one place.</p><span class="tag">TypeScript · PostgreSQL · Supabase</span><div class="who"><span class="av">SD</span>Sana Deshmukh</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="jobs">
+  <div class="head rv"><h2>Open fresher jobs and internships.</h2>
+    <div class="chips" id="jf"><button class="chip on" data-f="all">All verified</button><button class="chip" data-f="Remote">Remote</button><button class="chip" data-f="Hybrid">Hybrid</button><button class="chip" data-f="Internship">Internship</button></div></div>
+  <div class="jobs glass rv" id="jl">
+    <div class="job" data-t="Internship Remote"><div class="lg">VL</div><div class="m"><h4>AI / ML Product Intern <span>at Veridian Labs</span></h4><div class="meta">Internship · Remote · Python, PyTorch, RAG</div></div><div class="pay">₹35k / mo<small>7.0+ CGPA · 2026/27</small></div><a class="btn g sm" href="#">Inspect</a></div>
+    <div class="job" data-t="Hybrid"><div class="lg">KC</div><div class="m"><h4>Associate Backend Engineer <span>at Kinetix Cloud</span></h4><div class="meta">Full-time · Hybrid · Bengaluru · Go, PostgreSQL</div></div><div class="pay">7–9.5 LPA<small>7.2+ CGPA · 2025/26</small></div><a class="btn g sm" href="#">Inspect</a></div>
+    <div class="job" data-t="Remote"><div class="lg">FS</div><div class="m"><h4>Frontend Engineer <span>at FinStack Systems</span></h4><div class="meta">Full-time · Remote · React, TypeScript, Tailwind</div></div><div class="pay">6–8 LPA<small>6.5+ CGPA · 2024–26</small></div><a class="btn g sm" href="#">Inspect</a></div>
+    <div class="job" data-t="On-site"><div class="lg">NP</div><div class="m"><h4>SDE-1, Payments <span>at NexaPay Core</span></h4><div class="meta">Full-time · On-site · Bengaluru · Java, Kafka</div></div><div class="pay">11–13.5 LPA<small>8.0+ CGPA · 2025/26</small></div><a class="btn g sm" href="#">Inspect</a></div>
+    <div class="job" data-t="Internship Hybrid"><div class="lg">MC</div><div class="m"><h4>Product Data Analyst Intern <span>at Meridian Commerce</span></h4><div class="meta">Internship · Hybrid · Gurugram · SQL, Pandas</div></div><div class="pay">₹30k / mo<small>7.0+ CGPA · 2026/27</small></div><a class="btn g sm" href="#">Inspect</a></div>
+  </div>
+</section>
+
+<div class="wrap"><div class="final rv">
+  <h2>Ready to turn the next 6 weeks into interview calls?</h2>
+  <p>Take the quiz and get a learning plan, matching projects and verified openings for your batch.</p>
+  <a class="btn" href="#">Start Career Quiz →</a>
+</div></div>
+
+<footer><div class="wrap fg">
+  <div><div class="logo"><b>✦</b>Career Nest</div><p style="margin-top:12px">From your first campus project to your first offer letter, in one calm place.</p><p>hello@careernest.io</p></div>
+  <div><h5>Toolkit</h5><a href="#">Career Quiz</a><a href="#">Skill Intelligence</a><a href="#">ATS Analyzer</a><a href="#">Survival Kit</a><a href="#">CTC Comparator</a></div>
+  <div><h5>Explore</h5><a href="#">Student Projects</a><a href="#">Jobs and Internships</a><a href="#">Resume Templates</a><a href="#">Mock Interviews</a></div>
+  <div><h5>Platform</h5><a href="#">About</a><a href="#">Verification</a><a href="#">Placement Cells</a><a href="#">FAQs and Contact</a></div>
+</div></footer>
+
+<script>
+// scroll reveal
+const io=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.15});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+// card spotlight
+document.querySelectorAll('.card').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--x',e.clientX-r.left+'px');c.style.setProperty('--y',e.clientY-r.top+'px')}));
+// CGPA slider
+const cg=document.getElementById('cg'),cnt=document.getElementById('cnt'),cgv=document.getElementById('cgv');
+const cuts=[6.5,7,7,7,7,7,7.2,7.2,7.5,8,8,8.5];
+const upd=()=>{const v=+cg.value;cgv.textContent=v.toFixed(1)+' CGPA';cnt.textContent=cuts.filter(c=>v>=c).length;cg.style.setProperty('--p',((v-5.5)/4.5*100)+'%')};
+cg.oninput=upd;upd();
+// swap helper
+function swap(el,html){el.classList.add('o');setTimeout(()=>{el.innerHTML=html;el.classList.remove('o')},220)}
+// tracks
+const tracks={'Full-Stack':['Full-Stack Product Engineer','TypeScript, React, Node.js, PostgreSQL. Build one real deployed app.'],'Backend':['Backend Engineer','Go or Java, databases, queues and Docker. Ship a small payments API.'],'AI / ML':['AI / ML Engineer','Python, PyTorch and RAG. Build a useful assistant with real users.'],'Analytics':['Data Analyst','SQL, Python and dashboards. Turn messy data into clear decisions.']};
+document.querySelectorAll('#tr .chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tr .chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');const t=tracks[b.textContent];swap(document.getElementById('trb'),`<h3>${t[0]}</h3><p class="t" style="font-weight:400">${t[1]}</p>`)});
+// tools
+const tools=[['Career Discovery Roadmap','Find your best track','Answer a few questions and get a 6-week plan.',['Matches tracks to your interests','Suggests projects to build','Lists verified roles you can apply to'],'Start Quiz'],
+['ATS Resume Analyzer','Score out of 100','Paste your resume text and see what a parser sees.',['Finds missing numbers like latency, % and users','Checks keywords for your chosen track','Runs fully in your browser, nothing is uploaded'],'Audit My Resume'],
+['Skill Intelligence Matrix','See your gaps','Compare your skills against what each role asks for.',['Ranks gaps by hiring impact','Suggests what to learn next','Updates as you add projects'],'Check My Skills'],
+['Offer and CTC Comparator','Know your real salary','Compare offers after tax, PF and city rent.',['Uses the new tax regime','Adds metro rent estimates','Shows monthly in-hand pay'],'Compare Offers'],
+['Templates and Mock Studio','Practice and polish','ATS-friendly resume templates and timed mock rounds.',['LaTeX and Markdown templates','Timed technical and HR rounds','Instant feedback notes'],'Open Studio']];
+const dt=document.getElementById('dt'),tb=[...document.querySelectorAll('#tl button')];
+const show=i=>{const t=tools[i];swap(dt,`<span class="t" style="color:var(--indigo);font-weight:600">${t[1]}</span><h3 style="font-family:var(--display);font-size:30px;margin:6px 0 10px">${t[0]}</h3><p style="color:var(--mute)">${t[2]}</p><ul>${t[3].map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn p" href="#">${t[4]} →</a>`)};
+tb.forEach((b,i)=>b.onclick=()=>{tb.forEach(x=>x.classList.remove('on'));b.classList.add('on');show(i)});
+dt.innerHTML=''; show(0);
+// job filter
+document.querySelectorAll('#jf .chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('#jf .chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');const f=b.dataset.f;document.querySelectorAll('.job').forEach(j=>j.classList.toggle('hide',f!=='all'&&!j.dataset.t.includes(f)))});
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #6c63ff;
+  --color-primary-soft: #8f86ff;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #e8e6ff;
+  --color-on-primary-container: #2e268c;
+
+  --color-secondary: #1f8f72;
+  --color-mint: #5fd6b4;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #d9f6ec;
+  --color-on-secondary-container: #125846;
+
+  --color-tertiary: #d4684a;
+  --color-peach: #ffb9a3;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #ffe9e1;
+  --color-on-tertiary-container: #7c3521;
+
+  --color-success: #1f8f72;
+  --color-on-success: #ffffff;
+  --color-success-container: #d9f6ec;
+  --color-on-success-container: #125846;
+
+  --color-warning: #b06e14;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #fff2db;
+  --color-on-warning-container: #663d00;
+
+  --color-error: #c0405a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffe2e8;
+  --color-on-error-container: #7c1f33;
+
+  --color-surface: #fbfbff;
+  --color-surface-subtle: #f6f5ff;
+  --color-surface-container-low: #f2f0ff;
+  --color-surface-container: #ebe8fe;
+  --color-surface-container-high: #e1defe;
+
+  --color-on-surface: #1b1b33;
+  --color-on-surface-variant: #6b6b88;
+  --color-outline: #8d8ca8;
+  --color-outline-variant: rgba(120, 110, 200, 0.14);
+
+  --color-wash-lavender: #e8e6ff;
+  --color-wash-mint: #d9f6ec;
+  --color-wash-rose: #ffe9e1;
+  --color-wash-sky: #e4f3ff;
+
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-headline: "Bricolage Grotesque", sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-label: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-body);
+    color: var(--color-on-surface);
+    background-color: var(--color-surface);
+  }
+
+  body {
+    background-color: #fbfbff;
+    color: #1b1b33;
+    line-height: 1.6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid #6c63ff;
+    outline-offset: 3px;
+  }
+}
+
+/* Ambient floating aurora background */
+.aurora-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.5;
+  animation: auroraFloat 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.aurora-orb-1 {
+  width: 520px;
+  height: 520px;
+  background: #d9d5ff;
+  top: -120px;
+  left: -100px;
+}
+
+.aurora-orb-2 {
+  width: 460px;
+  height: 460px;
+  background: #d3f5ea;
+  top: 120px;
+  right: -120px;
+  animation-delay: -6s;
+}
+
+.aurora-orb-3 {
+  width: 420px;
+  height: 420px;
+  background: #ffe3d9;
+  bottom: -100px;
+  left: 35%;
+  animation-delay: -11s;
+}
+
+@keyframes auroraFloat {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(50px, 40px) scale(1.12);
+  }
+}
+
+/* Frosted glass surface matching reference aesthetic */
+.glass-panel,
+.glass-card {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 20px 50px -20px rgba(108, 99, 255, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glass-subtle {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(120, 110, 200, 0.14);
+}
+
+/* Interactive pointer spotlight on glass cards */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.spotlight-card:hover {
+  transform: translateY(-6px);
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    400px circle at var(--x, 50%) var(--y, 0px),
+    rgba(143, 134, 255, 0.16),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* Signature indigo gradient buttons */
+.btn-aurora-primary {
+  background: linear-gradient(135deg, #6c63ff, #8f86ff);
+  color: #ffffff;
+  box-shadow: 0 14px 28px -10px #6c63ff;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.btn-aurora-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 34px -10px #6c63ff;
+}
+
+.btn-aurora-glass {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 20px -12px rgba(27, 27, 51, 0.18);
+  color: #1b1b33;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.25s ease;
+}
+
+.btn-aurora-glass:hover {
+  transform: translateY(-3px);
+  color: #6c63ff;
+}
+
+/* Shimmer headline gradient */
+.hero-grad-text {
+  background: linear-gradient(100deg, #6c63ff, #4cc9b0, #8f86ff, #6c63ff);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradShine 6s linear infinite;
+}
+
+@keyframes gradShine {
+  to {
+    background-position: 250% 0;
+  }
+}
+
+/* Custom pastel indigo range slider matching reference */
+.aurora-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.aurora-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 6px solid #6c63ff;
+  box-shadow: 0 6px 14px -4px #6c63ff;
+  cursor: grab;
+  transition: transform 0.2s ease;
+}
+
+.aurora-range::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.08);
+}
+
+.aurora-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 6px solid #6c63ff;
+  box-shadow: 0 6px 14px -4px #6c63ff;
+  cursor: grab;
+}
+
+/* Gentle horizontal slide animation for triage preview rows */
+@keyframes triageSlide {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+}
+
+.triage-row-slide {
+  animation: triageSlide 5s ease-in-out infinite;
+}
+
+.triage-row-slide-delayed {
+  animation: triageSlide 5s ease-in-out infinite;
+  animation-delay: 0.6s;
+}
+
+/* Final CTA Banner gradient & floating glow */
+.final-cta-banner {
+  background: linear-gradient(135deg, #6c63ff, #8f86ff 55%, #5fd6b4);
+  position: relative;
+  overflow: hidden;
+}
+
+.final-cta-banner::after {
+  content: "";
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  filter: blur(60px);
+  right: -80px;
+  top: -120px;
+  animation: auroraFloat 12s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Shimmer sweep on legacy buttons across subpages */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 80%
+  );
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-shimmer:hover::after {
+  transform: translateX(100%);
+}
+
+/* Tabular numbers helper */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .aurora-orb,
+  .hero-grad-text,
+  .triage-row-slide,
+  .triage-row-slide-delayed,
+  .final-cta-banner::after {
+    animation: none !important;
+  }
+  .btn-shimmer::after {
+    display: none;
+  }
+}

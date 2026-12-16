@@ -1,0 +1,8 @@
+{
+  "name": "Career Nest",
+  "description": "Student career launchpad and campus placement suite featuring ATS resume analysis, college survival calculators, verified fresher jobs, student projects, and interview prep.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

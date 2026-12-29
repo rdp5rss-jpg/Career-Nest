@@ -73,6 +73,50 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
   const entries = useMemo<SearchEntry[]>(() => {
     const tools: SearchEntry[] = [
       {
+        id: 't-twin',
+        category: 'Tool',
+        title: 'AI Career Twin',
+        subtitle: 'Live readiness analysis, blind spots & 1-on-1 AI career mentor',
+        keywords: 'ai career twin mentor diagnosis profile readiness',
+        action: () => {
+          onNavigate('tools', 'career-twin');
+          onClose();
+        },
+      },
+      {
+        id: 't-roadmap',
+        category: 'Tool',
+        title: 'Career Roadmap Generator',
+        subtitle: 'AI week-by-week learning schedule, resources & deliverable tracker',
+        keywords: 'career roadmap plan schedule milestones learning',
+        action: () => {
+          onNavigate('tools', 'roadmap');
+          onClose();
+        },
+      },
+      {
+        id: 't-skills',
+        category: 'Tool',
+        title: 'Skill Gap Analyzer',
+        subtitle: 'Benchmark role checklists & AI job description skill gap audit',
+        keywords: 'skill gap analyzer benchmark role dsa frameworks jd',
+        action: () => {
+          onNavigate('tools', 'skills');
+          onClose();
+        },
+      },
+      {
+        id: 't-tracker',
+        category: 'Tool',
+        title: 'Placement Tracker',
+        subtitle: 'Track internships & jobs across Applied, OA, Technical & Offer stages',
+        keywords: 'placement tracker kanban applications pipeline oa offer',
+        action: () => {
+          onNavigate('tools', 'tracker');
+          onClose();
+        },
+      },
+      {
         id: 't-quiz',
         category: 'Tool',
         title: 'Career Discovery Quiz',
@@ -91,17 +135,6 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
         keywords: 'ats resume analyzer score pdf keywords',
         action: () => {
           onNavigate('tools', 'ats');
-          onClose();
-        },
-      },
-      {
-        id: 't-skills',
-        category: 'Tool',
-        title: 'Skill Intelligence',
-        subtitle: 'Benchmark frameworks, DSA & cloud gaps by target role',
-        keywords: 'skill gap benchmark role dsa frameworks',
-        action: () => {
-          onNavigate('tools', 'skills');
           onClose();
         },
       },

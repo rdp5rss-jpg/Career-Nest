@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
   Copy,
   Download,
   Eye,
   FileText,
+  Loader2,
   Mic,
   Pause,
   Play,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { INTERVIEW_TRACKS, RESUME_TEMPLATES } from '../data/careerData';
 import { ToolAfterBanner, ToolOverviewHeader } from '../components/ToolOverviewBlocks';
@@ -162,6 +165,20 @@ ${tpl.sections
     return () => window.clearInterval(id);
   }, [timerRunning]);
 
+  const [aiFeedback, setAiFeedback] = useState<Record<string, {
+    overallScore: number;
+    verdict: string;
+    clarityScore: number;
+    depthScore: number;
+    structureScore: number;
+    strengths: string[];
+    improvements: string[];
+    modelAnswerOutline: string;
+    followUpQuestion: string;
+  }>>({});
+  const [evaluatingAi, setEvaluatingAi] = useState(false);
+  const [evalError, setEvalError] = useState<string | null>(null);
+
   const selectTrackAndQuestion = (newTrackId: string, qIndex: number) => {
     const t = INTERVIEW_TRACKS.find((tr) => tr.id === newTrackId) || INTERVIEW_TRACKS[0];
     const q = t.questions[qIndex] || t.questions[0];
@@ -169,7 +186,41 @@ ${tpl.sections
     setQuestionIdx(qIndex);
     setShowOutline(false);
     setTimerRunning(false);
+    setEvalError(null);
     setSecondsLeft(q.timeMinutes * 60);
+  };
+
+  const handleEvaluateWithAi = async () => {
+    const answerText = (notes[currentQuestion.id] || '').trim();
+    if (answerText.length < 15) {
+      setEvalError('Write at least a couple of sentences in the scratchpad before evaluating with AI.');
+      return;
+    }
+    setEvaluatingAi(true);
+    setEvalError(null);
+    try {
+      const timeSpentSeconds = Math.max(0, currentQuestion.timeMinutes * 60 - secondsLeft);
+      const res = await fetch('/api/ai/mock-interview/evaluate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          trackLabel: currentTrack.label,
+          question: currentQuestion.prompt,
+          answer: answerText,
+          targetCompany: currentQuestion.companyTag,
+          timeSpentSeconds,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not evaluate answer with AI.');
+      }
+      setAiFeedback((prev) => ({ ...prev, [currentQuestion.id]: data }));
+    } catch (err) {
+      setEvalError(err instanceof Error ? err.message : 'Unable to reach AI Mock Interview grader.');
+    } finally {
+      setEvaluatingAi(false);
+    }
   };
 
   const formattedTime = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(
@@ -182,12 +233,12 @@ ${tpl.sections
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-8">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-on-surface">
-            {section === 'templates' ? 'Resume Templates' : 'Placement Preparation'}
+            {section === 'templates' ? 'Resume Templates' : 'AI Mock Interviews'}
           </h1>
           <p className="text-sm sm:text-base text-on-surface-variant mt-1.5 max-w-2xl">
             {section === 'templates'
               ? 'Download a clean, ATS-friendly resume format and fill it in.'
-              : 'Practise common interview questions for your role and download guides to study offline.'}
+              : 'Practise role-specific interview questions, get instant AI scoring, and download offline study guides.'}
           </p>
           {section === 'templates' ? (
             <button
@@ -235,7 +286,7 @@ ${tpl.sections
             }`}
           >
             <Mic className="h-3.5 w-3.5" />
-            <span>Placement Preparation</span>
+            <span>AI Mock Interviews</span>
           </button>
         </div>
       </div>
@@ -552,14 +603,122 @@ ${tpl.sections
                 />
               </div>
 
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowOutline((o) => !o)}
-                  className="rounded-full border border-outline-variant bg-surface px-4 py-2 text-xs font-semibold text-primary hover:bg-wash-lavender"
-                >
-                  {showOutline ? 'Hide Sample Outline' : 'Reveal Sample Strong Outline'}
-                </button>
+              <div className="pt-2 space-y-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={evaluatingAi}
+                    onClick={handleEvaluateWithAi}
+                    className="btn-aurora-primary inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold whitespace-nowrap disabled:opacity-60"
+                  >
+                    {evaluatingAi ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Evaluating with AI...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>Evaluate Answer with AI</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowOutline((o) => !o)}
+                    className="rounded-full border border-outline-variant bg-surface px-4 py-2 text-xs font-semibold text-primary hover:bg-wash-lavender"
+                  >
+                    {showOutline ? 'Hide Sample Outline' : 'Reveal Sample Strong Outline'}
+                  </button>
+                </div>
+
+                {evalError && (
+                  <div className="rounded-xl border border-tertiary/35 bg-wash-rose/70 p-3 flex items-start gap-2.5 text-xs sm:text-sm text-on-surface">
+                    <AlertCircle className="h-4 w-4 text-tertiary shrink-0 mt-0.5" />
+                    <span>{evalError}</span>
+                  </div>
+                )}
+
+                {aiFeedback[currentQuestion.id] && (() => {
+                  const fb = aiFeedback[currentQuestion.id];
+                  return (
+                    <div className="rounded-2xl border border-primary/25 bg-wash-lavender/35 p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/60 pb-3">
+                        <div>
+                          <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+                            AI Interview Evaluation
+                          </span>
+                          <p className="text-sm font-bold text-on-surface mt-0.5">{fb.verdict}</p>
+                        </div>
+                        <div className="font-mono text-2xl font-bold text-primary tabular-nums">
+                          {fb.overallScore} / 10
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2.5 text-center">
+                        <div className="rounded-xl bg-surface border border-outline-variant p-2.5">
+                          <span className="block text-[11px] text-on-surface-variant">Clarity</span>
+                          <span className="font-mono text-sm font-bold text-on-surface">
+                            {fb.clarityScore}/10
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-surface border border-outline-variant p-2.5">
+                          <span className="block text-[11px] text-on-surface-variant">Tech Depth</span>
+                          <span className="font-mono text-sm font-bold text-on-surface">
+                            {fb.depthScore}/10
+                          </span>
+                        </div>
+                        <div className="rounded-xl bg-surface border border-outline-variant p-2.5">
+                          <span className="block text-[11px] text-on-surface-variant">Structure</span>
+                          <span className="font-mono text-sm font-bold text-on-surface">
+                            {fb.structureScore}/10
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div>
+                          <span className="font-semibold text-secondary block mb-1">
+                            What Worked Well
+                          </span>
+                          <ul className="space-y-1 text-on-surface">
+                            {fb.strengths.map((s, idx) => (
+                              <li key={idx}>• {s}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <span className="font-semibold text-tertiary block mb-1">
+                            How to Upgrade
+                          </span>
+                          <ul className="space-y-1 text-on-surface">
+                            {fb.improvements.map((imp, idx) => (
+                              <li key={idx}>• {imp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl bg-surface border border-outline-variant p-3.5 text-xs space-y-1">
+                        <span className="font-semibold text-primary block">
+                          Model Answer Structure
+                        </span>
+                        <p className="text-on-surface-variant leading-relaxed">
+                          {fb.modelAnswerOutline}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl bg-wash-mint/60 border border-secondary/25 p-3.5 text-xs space-y-1">
+                        <span className="font-semibold text-secondary block">
+                          Interviewer Follow-Up Question
+                        </span>
+                        <p className="text-on-surface font-medium">{fb.followUpQuestion}</p>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {showOutline && (
                   <div className="mt-3 rounded-xl bg-wash-mint/60 border border-secondary/25 p-4 text-sm leading-relaxed text-on-surface">
                     {currentQuestion.sampleOutline}

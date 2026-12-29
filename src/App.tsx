@@ -54,9 +54,18 @@ function parseHashLocation(): {
     ? (pathPart as PageRoute)
     : 'home';
 
-  const validTabs: ToolTabId[] = ['quiz', 'survival-kit', 'ats', 'skills', 'ctc'];
+  const validTabs: ToolTabId[] = [
+    'career-twin',
+    'roadmap',
+    'skills',
+    'tracker',
+    'quiz',
+    'ats',
+    'survival-kit',
+    'ctc',
+  ];
   const qTab = params.get('tab') as ToolTabId | null;
-  const toolTab = qTab && validTabs.includes(qTab) ? qTab : 'quiz';
+  const toolTab = qTab && validTabs.includes(qTab) ? qTab : 'career-twin';
 
   const validCalcs: SurvivalCalcId[] = [
     'cgpa',
@@ -322,6 +331,8 @@ export default function App() {
               onSelectCalc={(calc) => navigate('tools', 'survival-kit', calc)}
               projects={allProjects}
               jobs={JOBS_LISTINGS}
+              savedJobIds={savedJobIds}
+              appliedJobIds={appliedJobIds}
               onExploreProject={setInspectedProject}
               onInspectJob={setInspectedJob}
               onNavigate={navigate}

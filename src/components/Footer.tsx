@@ -53,6 +53,51 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartCareerDiscove
               <li>
                 <button
                   type="button"
+                  onClick={() => onNavigate('tools', 'career-twin')}
+                  className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
+                >
+                  AI Career Twin
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('tools', 'roadmap')}
+                  className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
+                >
+                  Career Roadmap
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('tools', 'skills')}
+                  className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
+                >
+                  Skill Gap Analyzer
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('templates', undefined, undefined, 'interviews')}
+                  className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
+                >
+                  AI Mock Interviews
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('tools', 'tracker')}
+                  className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
+                >
+                  Placement Tracker
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={onStartCareerDiscovery}
                   className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
                 >
@@ -62,28 +107,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onStartCareerDiscove
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('tools', 'skills')}
-                  className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
-                >
-                  Skill Intelligence
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
                   onClick={() => onNavigate('tools', 'ats')}
                   className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
                 >
                   ATS Resume Analyzer
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('templates', undefined, undefined, 'interviews')}
-                  className="py-0.5 text-left transition-all duration-300 hover:text-primary hover:translate-x-1"
-                >
-                  Placement Preparation
                 </button>
               </li>
               <li>

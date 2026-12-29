@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  BookOpen,
+  Bot,
   Calculator,
   ChevronDown,
+  ClipboardCheck,
   Compass,
   FileCheck2,
+  Map as MapIcon,
   Menu,
+  Mic,
   Search,
   Target,
   X,
@@ -61,9 +64,44 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const toolsMenu: ToolsMenuItem[] = [
     {
+      id: 'career-twin',
+      title: 'AI Career Twin',
+      description: 'Live readiness score, blind spots and 1-on-1 AI mentor.',
+      icon: Bot,
+      onSelect: () => handleLinkClick('tools', 'career-twin'),
+    },
+    {
+      id: 'roadmap',
+      title: 'Career Roadmap',
+      description: 'Generate a custom week-by-week learning & project plan.',
+      icon: MapIcon,
+      onSelect: () => handleLinkClick('tools', 'roadmap'),
+    },
+    {
+      id: 'skills',
+      title: 'Skill Gap Analyzer',
+      description: 'Benchmark role skills or analyze a job description with AI.',
+      icon: Target,
+      onSelect: () => handleLinkClick('tools', 'skills'),
+    },
+    {
+      id: 'prep',
+      title: 'AI Mock Interviews',
+      description: 'Practise answers and get instant AI scoring & follow-ups.',
+      icon: Mic,
+      onSelect: () => handleLinkClick('templates', undefined, undefined, 'interviews'),
+    },
+    {
+      id: 'tracker',
+      title: 'Placement Tracker',
+      description: 'Track applications from OA and technical rounds to offer.',
+      icon: ClipboardCheck,
+      onSelect: () => handleLinkClick('tools', 'tracker'),
+    },
+    {
       id: 'discovery',
       title: 'Career Discovery',
-      description: 'Answer a few questions and get a personal roadmap.',
+      description: 'Answer 5 questions and match with a core career track.',
       icon: Compass,
       onSelect: () => {
         setToolsOpen(false);
@@ -72,25 +110,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       },
     },
     {
-      id: 'skills',
-      title: 'Skill Intelligence',
-      description: 'Pick a job role and see which skills you still need.',
-      icon: Target,
-      onSelect: () => handleLinkClick('tools', 'skills'),
-    },
-    {
       id: 'ats',
       title: 'ATS Resume Analyzer',
       description: 'Upload your resume and get clear tips to improve it.',
       icon: FileCheck2,
       onSelect: () => handleLinkClick('tools', 'ats'),
-    },
-    {
-      id: 'prep',
-      title: 'Placement Preparation',
-      description: 'Practise common interview questions for your role.',
-      icon: BookOpen,
-      onSelect: () => handleLinkClick('templates', undefined, undefined, 'interviews'),
     },
     {
       id: 'survival',
@@ -210,9 +234,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                         transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
                         role="menu"
                         aria-label="Tools menu"
-                        className="absolute left-0 top-full pt-2.5 z-50 w-[340px]"
+                        className="absolute left-0 top-full pt-2.5 z-50 w-[370px]"
                       >
-                        <div className="rounded-[22px] bg-white/95 backdrop-blur-xl border border-outline-variant shadow-[0_24px_60px_-15px_rgba(27,27,51,0.18)] p-2.5 space-y-1">
+                        <div className="rounded-[22px] bg-white/95 backdrop-blur-xl border border-outline-variant shadow-[0_24px_60px_-15px_rgba(27,27,51,0.18)] p-2.5 space-y-0.5 max-h-[78vh] overflow-y-auto">
                           {toolsMenu.map((entry) => {
                             const Icon = entry.icon;
                             return (

@@ -9,10 +9,13 @@ export type PageRoute =
   | 'register';
 
 export type ToolTabId =
-  | 'quiz'
-  | 'survival-kit'
-  | 'ats'
+  | 'career-twin'
+  | 'roadmap'
   | 'skills'
+  | 'tracker'
+  | 'quiz'
+  | 'ats'
+  | 'survival-kit'
   | 'ctc';
 
 export type SurvivalCalcId =

@@ -2,10 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
+  Bot,
   Calculator,
   CheckCircle2,
+  ClipboardCheck,
   Compass,
   FileCheck2,
+  Map as MapIcon,
   Radar,
   RotateCcw,
   Scale,
@@ -18,6 +21,10 @@ import {
   SKILL_MATRICES,
   SURVIVAL_PREVIEWS,
 } from '../data/careerData';
+import { AiCareerTwinPanel } from '../components/AiCareerTwinPanel';
+import { AiSkillGapWidget } from '../components/AiSkillGapWidget';
+import { CareerRoadmapPanel } from '../components/CareerRoadmapPanel';
+import { PlacementTrackerPanel } from '../components/PlacementTrackerPanel';
 import { ToolAfterBanner, ToolOverviewHeader } from '../components/ToolOverviewBlocks';
 import type {
   CareerTrackId,
@@ -35,6 +42,8 @@ interface ToolsPageProps {
   onSelectCalc: (calc: SurvivalCalcId) => void;
   projects: StudentProject[];
   jobs: JobListing[];
+  savedJobIds?: string[];
+  appliedJobIds?: string[];
   onExploreProject: (project: StudentProject) => void;
   onInspectJob: (job: JobListing) => void;
   onNavigate: (page: PageRoute) => void;
@@ -49,10 +58,13 @@ const TOOL_TABS: {
   desc: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
+  { id: 'career-twin', label: 'AI Career Twin', desc: 'Readiness & AI mentor', icon: Bot },
+  { id: 'roadmap', label: 'Career Roadmap', desc: 'AI weekly study plan', icon: MapIcon },
+  { id: 'skills', label: 'Skill Gap Analyzer', desc: 'AI JD & role skill audit', icon: Radar },
+  { id: 'tracker', label: 'Placement Tracker', desc: 'Applications & rounds', icon: ClipboardCheck },
   { id: 'quiz', label: 'Career Quiz', desc: '5-step track & roadmap', icon: Compass },
-  { id: 'survival-kit', label: 'Survival Kit', desc: '6 campus calculators', icon: Calculator },
   { id: 'ats', label: 'ATS Analyzer', desc: 'Resume keyword audit', icon: FileCheck2 },
-  { id: 'skills', label: 'Skill Intelligence', desc: 'Role readiness matrix', icon: Radar },
+  { id: 'survival-kit', label: 'Survival Kit', desc: 'Campus calculators', icon: Calculator },
   { id: 'ctc', label: 'CTC Comparator', desc: 'In-hand vs city rent', icon: Scale },
 ];
 
@@ -144,6 +156,8 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
   onSelectCalc,
   projects,
   jobs,
+  savedJobIds = [],
+  appliedJobIds = [],
   onExploreProject,
   onInspectJob,
   onNavigate,
@@ -412,6 +426,12 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
     return { total: allSkills.length, doneCount: done.length, pct, missingCore, missingOther };
   }, [activeMatrix, checkedSkills]);
 
+  const checkedSkillLabels = useMemo(() => {
+    const all = SKILL_MATRICES.flatMap((m) => m.categories.flatMap((c) => c.skills));
+    const map = new Map(all.map((s) => [s.id, s.label]));
+    return checkedSkills.map((id) => map.get(id)).filter((x): x is string => Boolean(x));
+  }, [checkedSkills]);
+
   const toggleSkill = (id: string) => {
     setCheckedSkills((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -515,6 +535,33 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
         </aside>
 
         <div className="xl:col-span-9 min-w-0">
+
+      {/* === PRIORITY TAB: AI CAREER TWIN === */}
+      {activeTab === 'career-twin' && (
+        <AiCareerTwinPanel
+          studentName={studentName}
+          userCgpa={userCgpa}
+          checkedSkillsCount={checkedSkills.length}
+          checkedSkillLabels={checkedSkillLabels}
+          projectsCount={projects.length}
+          atsScore={atsReport.score}
+          appliedCount={appliedJobIds.length}
+          savedCount={savedJobIds.length}
+          onJumpToTab={(tab) => onSelectTab(tab)}
+        />
+      )}
+
+      {/* === PRIORITY TAB: AI CAREER ROADMAP === */}
+      {activeTab === 'roadmap' && <CareerRoadmapPanel />}
+
+      {/* === PRIORITY TAB: PLACEMENT TRACKER === */}
+      {activeTab === 'tracker' && (
+        <PlacementTrackerPanel
+          jobs={jobs}
+          savedJobIds={savedJobIds}
+          appliedJobIds={appliedJobIds}
+        />
+      )}
 
       {/* === TAB 1: CAREER DISCOVERY QUIZ === */}
       {activeTab === 'quiz' && (
@@ -1548,6 +1595,11 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
               'Project ideas that use the skills you are missing',
             ]}
             disclaimer="The match score is worked out from the skills each role needs. It is a guide, not a hiring decision."
+          />
+
+          <AiSkillGapWidget
+            defaultRoleTitle={activeMatrix.roleTitle}
+            checkedSkillLabels={checkedSkillLabels}
           />
 
           <section id="skill-workspace" className="space-y-6 scroll-mt-24">

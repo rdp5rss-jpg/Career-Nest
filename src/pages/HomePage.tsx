@@ -102,25 +102,39 @@ export const HomePage: React.FC<HomePageProps> = ({
     onClick: () => void;
   }[] = [
     {
-      id: 'discovery',
-      title: 'Career Discovery',
-      description: 'Answer a few questions and get a personal roadmap.',
-      cta: 'Take the quiz',
-      onClick: onStartCareerDiscovery,
+      id: 'career-twin',
+      title: 'AI Career Twin',
+      description: 'Live readiness score, blind spots and 1-on-1 AI mentor.',
+      cta: 'Launch Career Twin',
+      onClick: () => onNavigate('tools', 'career-twin'),
+    },
+    {
+      id: 'roadmap',
+      title: 'Career Roadmap',
+      description: 'AI week-by-week learning & project schedule tailored to you.',
+      cta: 'Build roadmap',
+      onClick: () => onNavigate('tools', 'roadmap'),
     },
     {
       id: 'skills',
-      title: 'Skill Intelligence',
-      description: 'Pick a job role and see which skills you still need.',
-      cta: 'Check my skills',
+      title: 'Skill Gap Analyzer',
+      description: 'Compare your skills against roles or any job description.',
+      cta: 'Analyze gaps',
       onClick: () => onNavigate('tools', 'skills'),
     },
     {
-      id: 'projects',
-      title: 'Projects',
-      description: 'Show your projects or explore what other students built.',
-      cta: 'Browse projects',
-      onClick: () => onNavigate('projects'),
+      id: 'prep',
+      title: 'AI Mock Interviews',
+      description: 'Practise role questions and get instant AI scoring.',
+      cta: 'Start mock round',
+      onClick: () => onNavigate('templates', undefined, undefined, 'interviews'),
+    },
+    {
+      id: 'tracker',
+      title: 'Placement Tracker',
+      description: 'Track applications from wishlist and OA to final offer.',
+      cta: 'Open tracker',
+      onClick: () => onNavigate('tools', 'tracker'),
     },
     {
       id: 'ats',
@@ -130,25 +144,18 @@ export const HomePage: React.FC<HomePageProps> = ({
       onClick: () => onNavigate('tools', 'ats'),
     },
     {
-      id: 'prep',
-      title: 'Placement Preparation',
-      description: 'Practise common interview questions for your role.',
-      cta: 'Start practising',
-      onClick: () => onNavigate('templates', undefined, undefined, 'interviews'),
+      id: 'projects',
+      title: 'Projects',
+      description: 'Show your projects or explore what other students built.',
+      cta: 'Browse projects',
+      onClick: () => onNavigate('projects'),
     },
     {
       id: 'templates',
       title: 'Resume Templates',
-      description: 'Download a clean resume format and fill it in.',
+      description: 'Download a clean ATS resume format and fill it in.',
       cta: 'See templates',
       onClick: () => onNavigate('templates'),
-    },
-    {
-      id: 'jobs',
-      title: 'Jobs',
-      description: 'Internships and fresher jobs with clear eligibility.',
-      cta: 'Find jobs',
-      onClick: () => onNavigate('jobs'),
     },
   ];
 
@@ -310,7 +317,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('tools', 'quiz')}
+            onClick={() => onNavigate('tools', 'career-twin')}
             className="text-[15px] font-semibold text-primary hover:underline whitespace-nowrap shrink-0"
           >
             Open toolkit workspace →

@@ -1,12 +1,12 @@
 # Career Nest — Full-Stack Student Career & Placement Platform
 
-Career Nest is a student career launchpad and campus placement suite built around five stages:
+Career Nest is a student career launchpad and campus placement suite built around five stages, with a personalized Career Twin dashboard that brings planning, practice, and placement progress together:
 
-1. **Discover** — Career Discovery Quiz with weighted track scoring and 6-week roadmaps.
-2. **Learn** — Skill Intelligence role checklists, resume skill detection, and free study resources.
+1. **Discover** — AI Career Twin guidance and Career Discovery Quiz with weighted track scoring and 6-week roadmaps.
+2. **Learn** — Skill Gap Analyzer with role readiness, resume skill detection, and free study resources.
 3. **Build** — Student Projects Showcase with peer upvotes, bookmarks, submissions, and admin moderation.
-4. **Prepare** — ATS Resume Analyzer (digital PDF extraction, JD comparison, Gemini AI audit & bullet rewrites), 5 ATS templates (Preview, Markdown, LaTeX, Print-to-PDF), and Placement Preparation studio.
-5. **Apply** — Verified internships & fresher jobs with batch/CGPA filtering, eligibility checks, saved roles, and application tracking.
+4. **Prepare** — AI Mock Interviews with timed practice and answer feedback, ATS Resume Analyzer (digital PDF extraction, JD comparison, Gemini AI audit & bullet rewrites), 5 ATS templates, and Placement Preparation studio.
+5. **Apply** — Verified internships & fresher jobs with batch/CGPA filtering, eligibility checks, saved roles, and a Placement Tracker.
 
 It includes both a **Student Website** and a role-protected **Admin Dashboard** (`/admin`) inside a single React + TypeScript + Vite application backed by Vercel-compatible Node.js Serverless Functions and MongoDB Atlas.
 

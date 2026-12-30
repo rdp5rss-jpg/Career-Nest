@@ -30,11 +30,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, {
-    ...init,
-    headers,
-    credentials: 'include',
-  });
+  const startedAt = performance.now();
+  const method = (init.method || 'GET').toUpperCase();
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      headers,
+      credentials: 'include',
+    });
+  } catch (err) {
+    recordApiActivity(path, method, 0, performance.now() - startedAt);
+    throw err;
+  }
+  recordApiActivity(path, method, res.status, performance.now() - startedAt);
 
   const text = await res.text();
   let json: { success?: boolean; data?: T; error?: string; code?: string } = {};
@@ -53,6 +62,33 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   return json.data as T;
+}
+
+function recordApiActivity(
+  path: string,
+  method: string,
+  statusCode: number,
+  durationMs: number
+): void {
+  const pathname = path.split('?')[0];
+  if (!pathname.startsWith('/api/') || pathname === '/api/admin/logs') return;
+
+  void fetch('/api/admin/logs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    keepalive: true,
+    body: JSON.stringify({
+      method,
+      path: pathname,
+      statusCode,
+      durationMs: Math.round(durationMs),
+    }),
+  })
+    .then((response) => {
+      if (!response.ok) console.warn('Career Nest could not record API activity.');
+    })
+    .catch(() => console.warn('Career Nest could not record API activity.'));
 }
 
 export const api = {
@@ -286,6 +322,20 @@ export const api = {
   },
 
   admin: {
+    logs: () =>
+      request<
+        {
+          id: string;
+          method: string;
+          path: string;
+          statusCode: number;
+          durationMs: number;
+          level: 'info' | 'warning' | 'error';
+          actorRole: 'student' | 'admin';
+          createdAt: string;
+        }[]
+      >('/api/admin/logs?source=app'),
+
     dashboard: () =>
       request<{
         metrics: {

@@ -9,6 +9,7 @@ Career Nest is a student career launchpad and campus placement suite built aroun
 5. **Apply** — Verified internships & fresher jobs with batch/CGPA filtering, eligibility checks, saved roles, and a Placement Tracker.
 
 It includes both a **Student Website** and a role-protected **Admin Dashboard** (`/admin`) inside a single React + TypeScript + Vite application backed by Vercel-compatible Node.js Serverless Functions and MongoDB Atlas.
+The Admin Dashboard includes a live log viewer for Vercel runtime output and sanitized authenticated API activity.
 
 ---
 
@@ -91,6 +92,9 @@ Required variables:
 | `ADMIN_NAME` | Initial admin display name (used by `npm run seed`) |
 | `ADMIN_EMAIL` | Initial admin email (used by `npm run seed`) |
 | `ADMIN_PASSWORD` | Initial admin password (8+ chars, used by `npm run seed`) |
+| `VERCEL_ACCESS_TOKEN` | Optional server-side Vercel API token for the live runtime log viewer |
+| `VERCEL_PROJECT_ID` / `VERCEL_DEPLOYMENT_ID` | Vercel system variables used to scope runtime logs (automatically available when enabled) |
+| `VERCEL_TEAM_ID` | Optional Vercel team ID when the project belongs to a team |
 
 ---
 
@@ -101,6 +105,12 @@ Required variables:
 3. Under **Network Access**, allow your development IP (and `0.0.0.0/0` for Vercel serverless functions).
 4. Copy the Atlas connection string into `MONGODB_URI` in `.env` and set `MONGODB_USERNAME` and `MONGODB_PASSWORD`. The username and password are URL-encoded when substituted into the URI.
 5. Mongoose creates and uses the collections associated with the models in `models/` as data is written.
+
+## Admin Live Logs
+
+- **Vercel runtime** streams real runtime logs for the current deployment. Create a Vercel access token with the minimum permissions needed to read the project's logs, add it as `VERCEL_ACCESS_TOKEN` in Vercel Project Settings → Environment Variables, enable Vercel system environment variables, and redeploy. The token is only used by the server; it is never sent to the browser.
+- **App activity** records authenticated API method, normalized route, HTTP status, duration, and account role. It does not record request bodies, query values, or credentials, and entries expire after seven days. MongoDB must be connected to store and view these entries.
+- For local Vercel log viewing, set `VERCEL_ACCESS_TOKEN`, `VERCEL_PROJECT_ID`, and `VERCEL_DEPLOYMENT_ID` in the local `.env`. Never commit these values.
 
 ---
 

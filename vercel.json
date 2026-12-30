@@ -6,7 +6,7 @@
   "functions": {
     "api/**/*.ts": {
       "runtime": "@vercel/node@5.3.0",
-      "maxDuration": 60
+      "includeFiles": "{lib,middleware,models,src/data}/**/*.ts"
     }
   },
   "rewrites": [

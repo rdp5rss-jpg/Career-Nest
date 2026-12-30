@@ -22,7 +22,6 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { AdminLiveLogs } from '../components/AdminLiveLogs';
 import { ApiError, api } from '../services/api';
 import type {
   AdminSection,
@@ -364,8 +363,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           </button>
         </div>
       </div>
-
-      <AdminLiveLogs />
 
       {/* Responsive Sidebar + Main Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

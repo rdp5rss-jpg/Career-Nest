@@ -14,6 +14,39 @@ const cached: MongooseCache = (globalWithMongoose.__careerNestMongoose ??= {
   promise: null,
 });
 
+function getMongoUri(): string {
+  let uri = (process.env.MONGODB_URI || '').trim();
+
+  if (uri.includes('<username>') || uri.includes('<password>')) {
+    const username = (process.env.MONGODB_USERNAME || '').trim();
+    const password = process.env.MONGODB_PASSWORD || '';
+    if (
+      !username ||
+      !password ||
+      username === 'YOUR_MONGODB_USERNAME' ||
+      password === 'YOUR_MONGODB_PASSWORD'
+    ) {
+      return '';
+    }
+
+    uri = uri
+      .replace('<username>', encodeURIComponent(username))
+      .replace('<password>', encodeURIComponent(password));
+  }
+
+  if (
+    !uri ||
+    uri.includes('<username>') ||
+    uri.includes('<password>') ||
+    uri.includes('YOUR_MONGODB_URI') ||
+    uri.includes('cluster0.example.mongodb.net')
+  ) {
+    return '';
+  }
+
+  return uri;
+}
+
 export class DatabaseConfigError extends Error {
   constructor(message: string) {
     super(message);
@@ -22,8 +55,7 @@ export class DatabaseConfigError extends Error {
 }
 
 export function isMongoConfigured(): boolean {
-  const uri = (process.env.MONGODB_URI || '').trim();
-  return Boolean(uri) && !uri.includes('<username>') && !uri.includes('YOUR_MONGODB_URI');
+  return Boolean(getMongoUri());
 }
 
 export async function connectToDatabase(): Promise<typeof mongoose> {
@@ -31,10 +63,10 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
     return cached.conn;
   }
 
-  const uri = (process.env.MONGODB_URI || '').trim();
-  if (!uri || uri.includes('<username>') || uri.includes('YOUR_MONGODB_URI')) {
+  const uri = getMongoUri();
+  if (!uri) {
     throw new DatabaseConfigError(
-      'MONGODB_URI is not configured. Add your MongoDB Atlas connection string to environment variables.'
+      'MongoDB is not configured. Set MONGODB_URI, MONGODB_USERNAME, and MONGODB_PASSWORD to valid MongoDB Atlas values.'
     );
   }
 

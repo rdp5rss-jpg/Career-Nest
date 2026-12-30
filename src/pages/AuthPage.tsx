@@ -46,11 +46,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const isAdminLogin = mode === 'admin-login';
 
   // Register / Login state
+  const [accountType, setAccountType] = useState<'student' | 'job-seeker'>('job-seeker');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [college, setCollege] = useState('');
-  const [branch, setBranch] = useState('Computer Science & Engineering');
-  const [graduationYear, setGraduationYear] = useState(2026);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -119,9 +117,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         fullName: trimmedName,
         email: trimmedEmail,
         password,
-        college: college.trim(),
-        branch: branch.trim(),
-        graduationYear,
       });
       onNotify(`Welcome to Career Nest, ${res.user.fullName}!`, 'success');
       onAuthSuccess(res.user, res.appliedJobIds);
@@ -481,45 +476,47 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   }
 
   return (
-    <div className="mx-auto max-w-[460px] px-4 py-8 sm:py-12">
+    <div className={`mx-auto px-4 py-8 sm:py-12 ${mode === 'register' ? 'max-w-[556px]' : 'max-w-[460px]'}`}>
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
         className="text-center mb-7"
       >
-        <button
-          type="button"
-          onClick={() => onNavigate('home')}
-          className="inline-flex items-center gap-2.5 mb-5 focus-visible:outline-none"
-        >
-          <span
-            className="inline-grid h-9 w-9 place-items-center rounded-[12px] text-white text-base font-bold"
-            style={{
-              background: isAdminLogin
-                ? 'linear-gradient(135deg, #1b1b33, #4c4a73)'
-                : 'linear-gradient(135deg, #6c63ff, #8f86ff)',
-              boxShadow: '0 8px 18px -6px #6c63ff',
-            }}
-            aria-hidden="true"
+        {mode !== 'register' && (
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            className="inline-flex items-center gap-2.5 mb-5 focus-visible:outline-none"
           >
-            {isAdminLogin ? <Shield className="h-4 w-4" /> : '✦'}
-          </span>
-          <span className="font-display text-[22px] font-bold tracking-[-0.02em] text-on-surface">
-            Career Nest
-          </span>
-        </button>
+            <span
+              className="inline-grid h-9 w-9 place-items-center rounded-[12px] text-white text-base font-bold"
+              style={{
+                background: isAdminLogin
+                  ? 'linear-gradient(135deg, #1b1b33, #4c4a73)'
+                  : 'linear-gradient(135deg, #6c63ff, #8f86ff)',
+                boxShadow: '0 8px 18px -6px #6c63ff',
+              }}
+              aria-hidden="true"
+            >
+              {isAdminLogin ? <Shield className="h-4 w-4" /> : '✦'}
+            </span>
+            <span className="font-display text-[22px] font-bold tracking-[-0.02em] text-on-surface">
+              Career Nest
+            </span>
+          </button>
+        )}
 
         <h1 className="font-display text-[30px] sm:text-[34px] font-bold tracking-[-0.025em] text-on-surface">
           {mode === 'register'
-            ? 'Create student account'
+            ? 'Create your account'
             : isAdminLogin
             ? 'Administrator Sign In'
             : 'Sign in to your account'}
         </h1>
         <p className="mt-2 text-[14.5px] leading-relaxed text-on-surface-variant max-w-sm mx-auto">
           {mode === 'register'
-            ? 'Build your portfolio, save jobs, and track every campus placement milestone.'
+            ? 'Build your portfolio from real-world projects and land your next role.'
             : isAdminLogin
             ? 'Authorized placement & platform administrators only.'
             : 'Access your projects, saved jobs, ATS resume history, and application tracker.'}
@@ -531,13 +528,46 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-        className="glass-card rounded-[24px] p-6 sm:p-8"
+        className={
+          mode === 'register'
+            ? 'rounded-[18px] border border-blue-100 bg-white p-6 shadow-[0_8px_24px_-14px_rgba(37,99,235,0.35)] sm:p-8'
+            : 'glass-card rounded-[24px] p-6 sm:p-8'
+        }
       >
         {mode === 'register' ? (
           <form onSubmit={handleRegisterSubmit} className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              <GraduationCap className="h-3.5 w-3.5" />
-              <span>Student Registration</span>
+            <div>
+              <span className="mb-2 block text-[13px] font-semibold text-on-surface">
+                I am joining as
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-pressed={accountType === 'student'}
+                  onClick={() => setAccountType('student')}
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                    accountType === 'student'
+                      ? 'border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-600 ring-offset-2'
+                      : 'border-blue-100 bg-white text-slate-600 hover:bg-blue-50'
+                  }`}
+                >
+                  <GraduationCap className="h-4 w-4" />
+                  Student / Learner
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={accountType === 'job-seeker'}
+                  onClick={() => setAccountType('job-seeker')}
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                    accountType === 'job-seeker'
+                      ? 'border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-600 ring-offset-2'
+                      : 'border-blue-100 bg-white text-slate-600 hover:bg-blue-50'
+                  }`}
+                >
+                  <Briefcase className="h-4 w-4" />
+                  Job Seeker
+                </button>
+              </div>
             </div>
 
             <div>
@@ -552,10 +582,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <input
                   id="reg-fullname"
                   type="text"
+                  autoComplete="name"
+                  required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Alex Chen"
-                  className="w-full rounded-xl border border-outline-variant bg-white/85 pl-10 pr-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-blue-100 bg-white pl-10 pr-3.5 py-3 text-sm text-on-surface placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -572,54 +604,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <input
                   id="reg-email"
                   type="email"
+                  autoComplete="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alex.chen@university.edu"
-                  className="w-full rounded-xl border border-outline-variant bg-white/85 pl-10 pr-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-blue-100 bg-white pl-10 pr-3.5 py-3 text-sm text-on-surface placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[12.5px] font-semibold text-on-surface mb-1">
-                  College (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={college}
-                  onChange={(e) => setCollege(e.target.value)}
-                  placeholder="NIT Surathkal"
-                  className="w-full rounded-xl border border-outline-variant bg-white/85 px-3 py-2 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[12.5px] font-semibold text-on-surface mb-1">
-                  Batch Year
-                </label>
-                <select
-                  value={graduationYear}
-                  onChange={(e) => setGraduationYear(Number(e.target.value))}
-                  className="w-full rounded-xl border border-outline-variant bg-white/85 px-3 py-2 text-sm text-on-surface"
-                >
-                  <option value={2025}>2025</option>
-                  <option value={2026}>2026</option>
-                  <option value={2027}>2027</option>
-                  <option value={2028}>2028</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[12.5px] font-semibold text-on-surface mb-1">
-                Branch / Major
-              </label>
-              <input
-                type="text"
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant bg-white/85 px-3.5 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
-              />
             </div>
 
             <div>
@@ -634,10 +626,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <input
                   id="reg-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
-                  className="w-full rounded-xl border border-outline-variant bg-white/85 pl-10 pr-10 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-blue-100 bg-white pl-10 pr-10 py-3 text-sm text-on-surface placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -662,10 +657,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <input
                   id="reg-confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter your password"
-                  className="w-full rounded-xl border border-outline-variant bg-white/85 pl-10 pr-10 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-blue-100 bg-white pl-10 pr-10 py-3 text-sm text-on-surface placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -685,6 +682,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <label className="flex items-start gap-2.5 pt-1 text-[13px] text-on-surface-variant cursor-pointer">
               <input
                 type="checkbox"
+                required
                 checked={agreeTerms}
                 onChange={(e) => setAgreeTerms(e.target.checked)}
                 className="mt-0.5 h-4 w-4 rounded border-outline-variant accent-primary"
@@ -719,7 +717,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="btn-aurora-primary w-full inline-flex items-center justify-center gap-2 rounded-xl py-3 text-[15px] font-semibold disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
             >
               <span>{submitting ? 'Creating account...' : 'Create account'}</span>
               <ArrowRight className="h-4 w-4" />

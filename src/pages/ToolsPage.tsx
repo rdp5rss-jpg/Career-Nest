@@ -40,6 +40,7 @@ import type {
 interface ToolsPageProps {
   activeTab: ToolTabId;
   activeCalc: SurvivalCalcId;
+  hasWorkspaceNavigation: boolean;
   onSelectTab: (tab: ToolTabId) => void;
   onSelectCalc: (calc: SurvivalCalcId) => void;
   projects: StudentProject[];
@@ -236,6 +237,7 @@ function estimateMonthlyInHand(ctcLpa: number, variablePct: number, flatPf: bool
 export const ToolsPage: React.FC<ToolsPageProps> = ({
   activeTab,
   activeCalc,
+  hasWorkspaceNavigation,
   onSelectTab,
   onSelectCalc,
   projects,
@@ -255,11 +257,14 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
+  const storageKey = currentUser?.id
+    ? `careernest_user_${currentUser.id}`
+    : 'careernest_guest';
   // === 1. QUIZ STATE ===
   const [quizStep, setQuizStep] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>(() => {
     try {
-      const saved = localStorage.getItem('careernest_quiz_answers');
+      const saved = localStorage.getItem(`${storageKey}_quiz_answers`);
       return saved ? JSON.parse(saved) : {};
     } catch {
       return {};
@@ -267,7 +272,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
   });
   const [quizCompleted, setQuizCompleted] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('careernest_quiz_done') === 'true';
+      return localStorage.getItem(`${storageKey}_quiz_done`) === 'true';
     } catch {
       return false;
     }
@@ -284,20 +289,22 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
       setQuizHistory([]);
       return;
     }
-    api.student
-      .getQuizHistory()
-      .then((res) => setQuizHistory(res.results))
-      .catch(() => {});
-  }, [currentUser]);
+    api.student.getQuizHistory().then((res) => setQuizHistory(res.results)).catch((err) => {
+      onNotify?.(
+        err instanceof ApiError ? err.message : 'Could not load career discovery history.',
+        'error'
+      );
+    });
+  }, [currentUser, onNotify]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('careernest_quiz_answers', JSON.stringify(quizAnswers));
-      localStorage.setItem('careernest_quiz_done', String(quizCompleted));
+      localStorage.setItem(`${storageKey}_quiz_answers`, JSON.stringify(quizAnswers));
+      localStorage.setItem(`${storageKey}_quiz_done`, String(quizCompleted));
     } catch {
       // ignore storage errors
     }
-  }, [quizAnswers, quizCompleted]);
+  }, [quizAnswers, quizCompleted, storageKey]);
 
   const quizScoring = useMemo(() => {
     const scores: Record<CareerTrackId, number> = {
@@ -372,7 +379,12 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
             focusNext: res.focusNext,
           });
         })
-        .catch(() => {});
+        .catch((err) =>
+          onNotify?.(
+            err instanceof ApiError ? err.message : 'Could not save career discovery results.',
+            'error'
+          )
+        );
     } else {
       api.ai
         .careerRecommendation({
@@ -381,7 +393,12 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
           cgpa: userCgpa,
         })
         .then((res) => setAiCareerAdvice(res.advice))
-        .catch(() => {});
+        .catch((err) =>
+          onNotify?.(
+            err instanceof ApiError ? err.message : 'Could not generate career recommendations.',
+            'error'
+          )
+        );
     }
   };
 
@@ -479,7 +496,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
   const [jobDescription, setJobDescription] = useState('');
   const [resumeText, setResumeText] = useState(() => {
     try {
-      return localStorage.getItem('careernest_resume_text') || SAMPLE_STRONG_RESUME;
+      return localStorage.getItem(`${storageKey}_resume_text`) || SAMPLE_STRONG_RESUME;
     } catch {
       return SAMPLE_STRONG_RESUME;
     }
@@ -493,11 +510,11 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem('careernest_resume_text', resumeText.slice(0, 15000));
+      localStorage.setItem(`${storageKey}_resume_text`, resumeText.slice(0, 15000));
     } catch {
       // ignore
     }
-  }, [resumeText]);
+  }, [resumeText, storageKey]);
 
   const handleResumeFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -578,8 +595,8 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
       setDeepReview(res.analysis);
       onNotify?.(
         res.analysis.mode === 'gemini'
-          ? 'Gemini AI ATS audit complete!'
-          : 'ATS deep audit & bullet rewrite suggestions ready.',
+          ? 'Gemini ATS audit complete and saved to your account.'
+          : 'ATS audit complete and saved to your account.',
         'success'
       );
     } catch (err) {
@@ -649,7 +666,7 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
   const [checkedSkills, setCheckedSkills] = useState<string[]>(() => {
     if (currentUser?.skillsChecked?.length) return currentUser.skillsChecked;
     try {
-      const saved = localStorage.getItem('careernest_checked_skills');
+      const saved = localStorage.getItem(`${storageKey}_checked_skills`);
       return saved ? JSON.parse(saved) : ['fs-react', 'fs-ts', 'fs-rest'];
     } catch {
       return ['fs-react', 'fs-ts', 'fs-rest'];
@@ -664,11 +681,11 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem('careernest_checked_skills', JSON.stringify(checkedSkills));
+      localStorage.setItem(`${storageKey}_checked_skills`, JSON.stringify(checkedSkills));
     } catch {
       // ignore
     }
-  }, [checkedSkills]);
+  }, [checkedSkills, storageKey]);
 
   const activeMatrix =
     SKILL_MATRICES.find((m) => m.id === skillRole) || SKILL_MATRICES[0];
@@ -692,7 +709,12 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
       : [...checkedSkills, id];
     setCheckedSkills(next);
     if (currentUser) {
-      api.student.saveSkills(next).catch(() => {});
+      api.student.saveSkills(next).catch((err) =>
+        onNotify?.(
+          err instanceof ApiError ? err.message : 'Could not save your skill checklist.',
+          'error'
+        )
+      );
     }
   };
 
@@ -709,7 +731,12 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
     const next = [...detected];
     setCheckedSkills(next);
     if (currentUser) {
-      api.student.saveSkills(next).catch(() => {});
+      api.student.saveSkills(next).catch((err) =>
+        onNotify?.(
+          err instanceof ApiError ? err.message : 'Could not save your detected skills.',
+          'error'
+        )
+      );
     }
     onNotify?.(
       newlyFound > 0
@@ -750,72 +777,62 @@ export const ToolsPage: React.FC<ToolsPageProps> = ({
   }, [offerB]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Page Header */}
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-            Interactive Workspace
-          </span>
-          <h1 className="font-headline text-3xl sm:text-4xl font-bold tracking-tight text-on-surface mt-1">
-            Career Nest Toolkit
-          </h1>
-          <p className="text-sm sm:text-base text-on-surface-variant mt-1 max-w-2xl">
-            Run placement math, audit your resume against real ATS rules, benchmark skill gaps, and compare offers side by side.
-          </p>
-        </div>
-      </div>
-
-      {/* Left Workspace Rail + Main Canvas Layout */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <aside
-          role="tablist"
-          aria-label="Toolkit tools"
-          className="xl:col-span-3 xl:sticky xl:top-24 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-1 gap-2"
-        >
-          {TOOL_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onSelectTab(tab.id)}
-                className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-all ${
-                  active
-                    ? 'border-primary bg-wash-lavender/75 shadow-xs'
-                    : 'border-outline-variant bg-surface hover:bg-surface-subtle hover:border-primary/30'
-                }`}
-              >
-                <span
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div
+        className={`grid grid-cols-1 gap-6 items-start ${
+          hasWorkspaceNavigation ? '' : 'xl:grid-cols-12'
+        }`}
+      >
+        {!hasWorkspaceNavigation && (
+          <aside
+            role="tablist"
+            aria-label="Toolkit tools"
+            className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:sticky xl:top-24 xl:col-span-3 xl:grid-cols-1"
+          >
+            {TOOL_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onSelectTab(tab.id)}
+                  className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
                     active
-                      ? 'bg-on-surface text-surface'
-                      : 'bg-surface-container-low text-primary'
+                      ? 'border-primary bg-wash-lavender/75'
+                      : 'border-outline-variant bg-surface hover:bg-surface-subtle hover:border-primary/30'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
                   <span
-                    className={`block text-sm font-semibold truncate ${
-                      active ? 'text-primary' : 'text-on-surface'
+                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                      active
+                        ? 'bg-on-surface text-surface'
+                        : 'bg-surface-container-low text-primary'
                     }`}
                   >
-                    {tab.label}
+                    <Icon className="h-4 w-4" />
                   </span>
-                  <span className="hidden sm:block text-[11px] text-on-surface-variant truncate">
-                    {tab.desc}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </aside>
+                  <div className="min-w-0">
+                    <span
+                      className={`block text-sm font-semibold truncate ${
+                        active ? 'text-primary' : 'text-on-surface'
+                      }`}
+                    >
+                      {tab.label}
+                    </span>
+                    <span className="hidden sm:block text-[11px] text-on-surface-variant truncate">
+                      {tab.desc}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </aside>
+        )}
 
-        <div className="xl:col-span-9 min-w-0">
+        <div className={`min-w-0 ${hasWorkspaceNavigation ? '' : 'xl:col-span-9'}`}>
 
       {/* === TAB 1: CAREER DISCOVERY QUIZ === */}
       {activeTab === 'quiz' && (

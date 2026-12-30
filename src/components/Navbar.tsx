@@ -11,6 +11,7 @@ import {
   Target,
   X,
 } from 'lucide-react';
+import { api } from '../services/api';
 import type { PageRoute, SurvivalCalcId, ToolTabId } from '../types';
 
 interface NavbarProps {
@@ -60,7 +61,47 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [databaseStatus, setDatabaseStatus] = useState<
+    'checking' | 'connected' | 'disconnected'
+  >('checking');
+  const [databaseConfigured, setDatabaseConfigured] = useState<boolean | null>(null);
+  const [databaseError, setDatabaseError] = useState('');
+  const [healthRequestError, setHealthRequestError] = useState('');
+  const [databaseDetailsOpen, setDatabaseDetailsOpen] = useState(false);
   const toolsRef = useRef<HTMLDivElement>(null);
+  const checkDatabaseRef = useRef<(() => Promise<void>) | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const checkDatabase = async () => {
+      try {
+        const health = await api.health();
+        if (!active) return;
+        setDatabaseStatus(health.databaseConnected ? 'connected' : 'disconnected');
+        setDatabaseConfigured(health.databaseConfigured);
+        setDatabaseError(health.databaseError || '');
+        setHealthRequestError('');
+      } catch (err) {
+        if (!active) return;
+        setDatabaseStatus('disconnected');
+        setDatabaseConfigured(false);
+        setDatabaseError('');
+        setHealthRequestError(
+          err instanceof Error ? err.message : 'Unable to retrieve database status.'
+        );
+      }
+    };
+
+    checkDatabaseRef.current = checkDatabase;
+    void checkDatabase();
+    const intervalId = window.setInterval(checkDatabase, 30000);
+    return () => {
+      active = false;
+      checkDatabaseRef.current = null;
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   const toolsMenu: ToolsMenuItem[] = [
     {
@@ -278,6 +319,72 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Zone 3: Search + Log in + Get started / Admin */}
         <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="Show database connection details"
+              aria-expanded={databaseDetailsOpen}
+              aria-controls="database-status-details"
+              title={
+                databaseStatus === 'checking'
+                  ? 'Checking database connection'
+                  : databaseStatus === 'connected'
+                  ? 'Database connected'
+                  : 'Database disconnected — click for details'
+              }
+              onClick={() => {
+                setDatabaseDetailsOpen((open) => !open);
+                void checkDatabaseRef.current?.();
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-outline-variant bg-white/75 px-2.5 text-[11px] font-medium text-on-surface-variant hover:bg-white"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2.5 w-2.5 rounded-full ${
+                  databaseStatus === 'connected'
+                    ? 'bg-emerald-500'
+                    : databaseStatus === 'disconnected'
+                    ? 'bg-red-500'
+                    : 'bg-amber-400'
+                }`}
+              />
+              <span className="hidden lg:inline">DB</span>
+            </button>
+            {databaseDetailsOpen && (
+              <div
+                id="database-status-details"
+                role="status"
+                aria-live="polite"
+                className="absolute right-0 top-full z-[70] mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-outline-variant bg-white p-4 text-left shadow-xl"
+              >
+                <p className="font-display text-sm font-bold text-on-surface">
+                  Database {databaseStatus}
+                </p>
+                <p className="mt-2 break-words whitespace-pre-wrap text-xs leading-relaxed text-on-surface-variant">
+                  {databaseStatus === 'checking'
+                    ? 'Checking the database connection…'
+                    : databaseStatus === 'connected'
+                    ? 'The database connection is active.'
+                    : healthRequestError ||
+                      databaseError ||
+                      (databaseConfigured === false
+                        ? 'MongoDB is not configured. Set MONGODB_URI, MONGODB_USERNAME, and MONGODB_PASSWORD in your local .env file.'
+                        : 'The database connection failed. Check your Atlas credentials and Network Access settings.')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDatabaseStatus('checking');
+                    void checkDatabaseRef.current?.();
+                  }}
+                  className="mt-3 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15"
+                >
+                  Check again
+                </button>
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={onOpenSearch}

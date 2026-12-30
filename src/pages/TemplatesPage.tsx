@@ -214,10 +214,13 @@ ${currentTrack.questions
   const [aiFeedback, setAiFeedback] = useState<InterviewFeedbackResult | null>(null);
   const [loadingFeedback, setLoadingFeedback] = useState(false);
   const saveTimeoutRef = useRef<number | null>(null);
+  const notesStorageKey = currentUser?.id
+    ? `careernest_user_${currentUser.id}_interview_notes`
+    : 'careernest_guest_interview_notes';
   const [notes, setNotes] = useState<Record<string, string>>(() => {
     if (currentUser?.interviewNotes) return currentUser.interviewNotes;
     try {
-      const saved = localStorage.getItem('careernest_interview_notes');
+      const saved = localStorage.getItem(notesStorageKey);
       return saved ? JSON.parse(saved) : {};
     } catch {
       return {};
@@ -232,11 +235,11 @@ ${currentTrack.questions
 
   useEffect(() => {
     try {
-      localStorage.setItem('careernest_interview_notes', JSON.stringify(notes));
+      localStorage.setItem(notesStorageKey, JSON.stringify(notes));
     } catch {
       // ignore
     }
-  }, [notes]);
+  }, [notes, notesStorageKey]);
 
   const currentTrack =
     INTERVIEW_TRACKS.find((t) => t.id === trackId) || INTERVIEW_TRACKS[0];
@@ -248,7 +251,12 @@ ${currentTrack.questions
     if (currentUser) {
       if (saveTimeoutRef.current) window.clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = window.setTimeout(() => {
-        api.student.saveInterviewNote(qId, value).catch(() => {});
+        api.student.saveInterviewNote(qId, value).catch((err) =>
+          onNotify?.(
+            err instanceof ApiError ? err.message : 'Could not save your interview notes.',
+            'error'
+          )
+        );
       }, 800);
     }
   };

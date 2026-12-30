@@ -53,6 +53,7 @@ models/
   User.ts, Job.ts, Project.ts, Application.ts, Resume.ts, Contact.ts, Announcement.ts, QuizResult.ts
 scripts/
   seed.ts                    # CLI database & initial admin seed (`npm run seed`)
+  seed-demo.ts               # Demo catalog seed without creating an admin (`npm run seed:demo`)
 src/
   services/api.ts            # Centralized frontend API client
   pages/AdminDashboardPage.tsx
@@ -80,7 +81,9 @@ Required variables:
 
 | Variable | Description |
 | --- | --- |
-| `MONGODB_URI` | MongoDB Atlas connection string (`mongodb+srv://...`) |
+| `MONGODB_URI` | MongoDB Atlas connection string (`mongodb+srv://...`); the `<username>` and `<password>` placeholders are filled from the variables below |
+| `MONGODB_USERNAME` | MongoDB Atlas database username |
+| `MONGODB_PASSWORD` | MongoDB Atlas database password |
 | `JWT_SECRET` | Random secret key (32+ characters) for signing JWT session cookies |
 | `GEMINI_API_KEY` | Google Gemini API key (server-side only; optional—falls back to local heuristics if omitted) |
 | `APP_URL` | Application URL (`http://localhost:3000` locally) |
@@ -96,7 +99,8 @@ Required variables:
 1. Create a free cluster in [MongoDB Atlas](https://www.mongodb.com/atlas).
 2. Create a database user with read/write permissions.
 3. Under **Network Access**, allow your development IP (and `0.0.0.0/0` for Vercel serverless functions).
-4. Copy the connection string into `MONGODB_URI` in `.env`.
+4. Copy the Atlas connection string into `MONGODB_URI` in `.env` and set `MONGODB_USERNAME` and `MONGODB_PASSWORD`. The username and password are URL-encoded when substituted into the URI.
+5. Mongoose creates and uses the collections associated with the models in `models/` as data is written.
 
 ---
 
@@ -110,6 +114,7 @@ Required variables:
    ```bash
    npm run seed
    ```
+   To seed catalog data without creating an admin account, use `npm run seed:demo`.
 3. **Start the local full-stack dev server** (runs Vite frontend + `/api/*` Vercel handlers on `http://localhost:3000`):
    ```bash
    npm run dev

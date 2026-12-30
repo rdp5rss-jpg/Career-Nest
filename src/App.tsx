@@ -4,13 +4,15 @@ import { CommandSearchModal } from './components/CommandSearchModal';
 import { JobDetailModal, ProjectDetailModal } from './components/DetailModals';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
-import { INITIAL_PROJECTS, JOBS_LISTINGS } from './data/careerData';
+import { StudentWorkspace } from './components/StudentWorkspace';
 import { AboutPage } from './pages/AboutPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AuthPage } from './pages/AuthPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { HomePage } from './pages/HomePage';
 import { JobsPage } from './pages/JobsPage';
 import { ProjectsPage } from './pages/ProjectsPage';
+import { SavedPage } from './pages/SavedPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 import { ToolsPage } from './pages/ToolsPage';
 import { ApiError, api } from './services/api';
@@ -25,17 +27,6 @@ import type {
   SurvivalCalcId,
   ToolTabId,
 } from './types';
-
-function readStorageArray(key: string, fallback: string[] = []): string[] {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 function parseLocation(): {
   page: PageRoute;
@@ -85,9 +76,11 @@ function parseLocation(): {
 
   const validPages: PageRoute[] = [
     'home',
+    'dashboard',
     'tools',
     'projects',
     'jobs',
+    'saved',
     'templates',
     'about',
     'login',
@@ -99,6 +92,24 @@ function parseLocation(): {
     : 'home';
 
   return { page, toolTab, calcId, adminSection: 'overview' };
+}
+
+const CATALOG_PAGE_SIZE = 100;
+
+async function fetchAllCatalogPages<T>(
+  loadPage: (page: number) => Promise<{ items: T[]; total: number }>
+): Promise<T[]> {
+  const firstPage = await loadPage(1);
+  const items = [...firstPage.items];
+  const pageCount = Math.ceil(firstPage.total / CATALOG_PAGE_SIZE);
+
+  for (let page = 2; page <= pageCount; page += 1) {
+    const result = await loadPage(page);
+    items.push(...result.items);
+    if (result.items.length === 0) break;
+  }
+
+  return items;
 }
 
 export default function App() {
@@ -123,26 +134,11 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
-  const [jobs, setJobs] = useState<JobListing[]>(JOBS_LISTINGS);
-  const [projects, setProjects] = useState<(StudentProject & { upvotedByMe?: boolean })[]>(
-    INITIAL_PROJECTS
-  );
+  const [jobs, setJobs] = useState<JobListing[]>([]);
+  const [projects, setProjects] = useState<(StudentProject & { upvotedByMe?: boolean })[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
 
-  // Local fallback arrays for guest browsing (before sign-in)
-  const [guestSavedJobIds, setGuestSavedJobIds] = useState<string[]>(() =>
-    readStorageArray('careernest_saved_jobs')
-  );
-  const [guestAppliedJobIds, setGuestAppliedJobIds] = useState<string[]>(() =>
-    readStorageArray('careernest_applied_jobs')
-  );
-  const [guestSavedProjectIds, setGuestSavedProjectIds] = useState<string[]>(() =>
-    readStorageArray('careernest_saved_projects')
-  );
-  const [guestUpvotedProjectIds, setGuestUpvotedProjectIds] = useState<string[]>(() =>
-    readStorageArray('careernest_upvoted_projects')
-  );
   const [guestCgpa, setGuestCgpa] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('careernest_user_cgpa');
@@ -179,40 +175,92 @@ export default function App() {
       if (!health || !health.databaseConnected) {
         setCurrentUser(null);
         setApplications([]);
+        setJobs([]);
+        setProjects([]);
+        setAnnouncements([]);
+        notify('Career Nest could not connect to its database. Please try again shortly.', 'error');
         return;
       }
 
       const [meRes, jobsRes, projectsRes, annRes] = await Promise.allSettled([
         api.auth.me(),
-        api.jobs.list({ limit: 100 }),
-        api.projects.list({ limit: 100 }),
+        fetchAllCatalogPages((page) =>
+          api.jobs.list({ page, limit: CATALOG_PAGE_SIZE }).then(({ jobs: items, total }) => ({
+            items,
+            total,
+          }))
+        ),
+        fetchAllCatalogPages((page) =>
+          api.projects.list({ page, limit: CATALOG_PAGE_SIZE }).then(
+            ({ projects: items, total }) => ({ items, total })
+          )
+        ),
         api.announcements.list(),
       ]);
 
       if (meRes.status === 'fulfilled') {
         setCurrentUser(meRes.value.user);
         if (meRes.value.user) {
-          api.applications
-            .list()
-            .then((r) => setApplications(r.applications))
-            .catch(() => {});
+          try {
+            const applicationRes = await api.applications.list();
+            setApplications(applicationRes.applications);
+          } catch (err) {
+            setApplications([]);
+            notify(
+              err instanceof ApiError
+                ? err.message
+                : 'Could not load your saved job applications.',
+              'error'
+            );
+          }
         } else {
           setApplications([]);
         }
+      } else {
+        setCurrentUser(null);
+        setApplications([]);
+        notify(
+          meRes.reason instanceof ApiError
+            ? meRes.reason.message
+            : 'Could not verify your account session.',
+          'error'
+        );
       }
-      if (jobsRes.status === 'fulfilled' && jobsRes.value.jobs.length > 0) {
-        setJobs(jobsRes.value.jobs);
+      if (jobsRes.status === 'fulfilled') {
+        setJobs(jobsRes.value);
+      } else {
+        setJobs([]);
+        notify(
+          jobsRes.reason instanceof ApiError ? jobsRes.reason.message : 'Could not load jobs.',
+          'error'
+        );
       }
-      if (projectsRes.status === 'fulfilled' && projectsRes.value.projects.length > 0) {
-        setProjects(projectsRes.value.projects);
+      if (projectsRes.status === 'fulfilled') {
+        setProjects(projectsRes.value);
+      } else {
+        setProjects([]);
+        notify(
+          projectsRes.reason instanceof ApiError
+            ? projectsRes.reason.message
+            : 'Could not load projects.',
+          'error'
+        );
       }
       if (annRes.status === 'fulfilled') {
         setAnnouncements(annRes.value.announcements);
+      } else {
+        setAnnouncements([]);
+        notify(
+          annRes.reason instanceof ApiError
+            ? annRes.reason.message
+            : 'Could not load announcements.',
+          'error'
+        );
       }
     } finally {
       setAuthChecked(true);
     }
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     loadCatalogAndSession();
@@ -222,20 +270,10 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem('careernest_user_cgpa', String(guestCgpa));
-      localStorage.setItem('careernest_saved_jobs', JSON.stringify(guestSavedJobIds));
-      localStorage.setItem('careernest_applied_jobs', JSON.stringify(guestAppliedJobIds));
-      localStorage.setItem('careernest_saved_projects', JSON.stringify(guestSavedProjectIds));
-      localStorage.setItem('careernest_upvoted_projects', JSON.stringify(guestUpvotedProjectIds));
     } catch {
       // ignore
     }
-  }, [
-    guestCgpa,
-    guestSavedJobIds,
-    guestAppliedJobIds,
-    guestSavedProjectIds,
-    guestUpvotedProjectIds,
-  ]);
+  }, [guestCgpa]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -316,17 +354,69 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const savedJobIds = currentUser ? currentUser.savedJobIds : guestSavedJobIds;
-  const appliedJobIds = currentUser
-    ? applications.map((a) => a.jobId)
-    : guestAppliedJobIds;
-  const savedProjectIds = currentUser ? currentUser.savedProjectIds : guestSavedProjectIds;
+  const isPrivatePage =
+    currentPage === 'dashboard' ||
+    currentPage === 'saved' ||
+    currentPage === 'templates' ||
+    (currentPage === 'tools' &&
+      (activeToolTab === 'quiz' || activeToolTab === 'skills' || activeToolTab === 'ats'));
+
+  useEffect(() => {
+    if (!authChecked || !isPrivatePage) return;
+    if (currentUser?.role === 'student') return;
+    if (currentUser?.role === 'admin') {
+      navigate('admin');
+      return;
+    }
+    setPendingPostAuth({
+      page: currentPage,
+      toolTab: currentPage === 'tools' ? activeToolTab : undefined,
+      calcId: currentPage === 'tools' ? activeCalcId : undefined,
+      templateTab: currentPage === 'templates' ? templatesSection : undefined,
+    });
+    navigate('login');
+  }, [
+    authChecked,
+    currentUser,
+    isPrivatePage,
+    currentPage,
+    activeToolTab,
+    activeCalcId,
+    templatesSection,
+    navigate,
+  ]);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.auth.logout();
+    } catch (err) {
+      notify(
+        err instanceof ApiError ? err.message : 'Could not confirm sign out with the server.',
+        'error'
+      );
+      return;
+    }
+    setCurrentUser(null);
+    setApplications([]);
+    setPendingPostAuth(null);
+    notify('Signed out.', 'info');
+    navigate('home');
+  }, [navigate, notify]);
+
+  const savedJobIds = currentUser?.savedJobIds || [];
+  const appliedJobIds = currentUser ? applications.map((a) => a.jobId) : [];
+  const savedProjectIds = currentUser?.savedProjectIds || [];
   const userCgpa = currentUser ? currentUser.cgpa : guestCgpa;
 
   const handleChangeUserCgpa = (cgpa: number) => {
     if (currentUser) {
       setCurrentUser((prev) => (prev ? { ...prev, cgpa } : prev));
-      api.student.updateProfile({ cgpa }).catch(() => {});
+      api.student.updateProfile({ cgpa }).catch((err) => {
+        notify(
+          err instanceof ApiError ? err.message : 'Could not save your CGPA to your profile.',
+          'error'
+        );
+      });
     } else {
       setGuestCgpa(cgpa);
     }
@@ -338,9 +428,9 @@ export default function App() {
 
   const toggleSaveJob = async (id: string) => {
     if (!currentUser) {
-      setGuestSavedJobIds((prev) =>
-        prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-      );
+      notify('Sign in to save jobs to your personal workspace.', 'info');
+      setPendingPostAuth({ page: 'jobs' });
+      navigate('login');
       return;
     }
     try {
@@ -390,9 +480,9 @@ export default function App() {
 
   const toggleSaveProject = async (id: string) => {
     if (!currentUser) {
-      setGuestSavedProjectIds((prev) =>
-        prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-      );
+      notify('Sign in to save projects to your personal workspace.', 'info');
+      setPendingPostAuth({ page: 'projects' });
+      navigate('login');
       return;
     }
     try {
@@ -495,54 +585,40 @@ export default function App() {
     setSearchOpen(true);
   };
 
-  return (
-    <div className="relative min-h-screen overflow-x-hidden bg-surface flex flex-col">
-      {/* Ambient Floating Aurora Background */}
-      <div aria-hidden="true" className="aurora-bg">
-        <i className="aurora-orb aurora-orb-1" />
-        <i className="aurora-orb aurora-orb-2" />
-        <i className="aurora-orb aurora-orb-3" />
-      </div>
-
-      {/* Global Toast Notification */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`fixed bottom-5 right-5 z-[60] max-w-sm rounded-2xl border px-4 py-3 text-xs font-semibold shadow-lg backdrop-blur-md ${
-            toast.tone === 'error'
-              ? 'border-error/40 bg-error-container text-on-error-container'
-              : toast.tone === 'success'
-              ? 'border-secondary/40 bg-wash-mint text-secondary'
-              : 'border-primary/30 bg-white/95 text-on-surface'
-          }`}
-        >
-          {toast.message}
+  const isStudentWorkspace =
+    currentUser?.role === 'student' &&
+    !['register', 'about', 'admin', 'admin-login'].includes(currentPage);
+  const pageContent = (
+    <motion.div
+      key={currentPage}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {isPrivatePage && currentUser?.role !== 'student' ? (
+        <div className="mx-auto max-w-md py-20 text-center text-sm text-slate-500">
+          {!authChecked ? 'Checking your account…' : 'Taking you to sign in…'}
         </div>
-      )}
+      ) : (
+        <>
+          {(currentPage === 'dashboard' ||
+            (currentPage === 'home' && currentUser?.role === 'student')) &&
+            currentUser?.role === 'student' && (
+              <DashboardPage
+                currentUser={currentUser}
+                jobs={jobs}
+                projects={projects}
+                applications={applications}
+                savedJobCount={savedJobIds.length}
+                savedProjectCount={savedProjectIds.length}
+                onNavigate={navigate}
+                onInspectJob={setInspectedJob}
+                onExploreProject={setInspectedProject}
+                onNotify={notify}
+              />
+            )}
 
-      <Navbar
-        currentPage={currentPage}
-        onNavigate={navigate}
-        onStartCareerDiscovery={handleStartCareerDiscovery}
-        onOpenSearch={() => handleOpenSearch('')}
-        onOpenLogin={() => navigate('login')}
-        studentName={currentUser ? currentUser.fullName : null}
-        userRole={currentUser?.role || null}
-        savedCount={savedJobIds.length}
-      />
-
-      <main
-        id="main-content"
-        className={`relative z-10 flex-1 ${currentPage === 'home' ? '' : 'pt-24'}`}
-      >
-        <motion.div
-          key={currentPage}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {currentPage === 'home' && (
+          {currentPage === 'home' && !currentUser && (
             <HomePage
               projects={projects}
               jobs={jobs}
@@ -563,6 +639,7 @@ export default function App() {
             <ToolsPage
               activeTab={activeToolTab}
               activeCalc={activeCalcId}
+              hasWorkspaceNavigation={!authChecked || currentUser?.role === 'student'}
               onSelectTab={(tab) => navigate('tools', tab)}
               onSelectCalc={(calc) => navigate('tools', 'survival-kit', calc)}
               projects={projects}
@@ -583,7 +660,7 @@ export default function App() {
               projects={projects}
               currentUser={currentUser}
               savedProjectIds={savedProjectIds}
-              upvotedProjectIds={guestUpvotedProjectIds}
+              upvotedProjectIds={[]}
               onToggleSave={toggleSaveProject}
               onToggleUpvote={toggleUpvoteProject}
               onExploreProject={setInspectedProject}
@@ -605,6 +682,20 @@ export default function App() {
               onApplyJob={applyToJob}
               onWithdrawApplication={withdrawApplication}
               onInspectJob={setInspectedJob}
+            />
+          )}
+
+          {currentPage === 'saved' && currentUser?.role === 'student' && (
+            <SavedPage
+              jobs={jobs}
+              projects={projects}
+              savedJobIds={savedJobIds}
+              savedProjectIds={savedProjectIds}
+              onToggleSaveJob={toggleSaveJob}
+              onToggleSaveProject={toggleSaveProject}
+              onInspectJob={setInspectedJob}
+              onExploreProject={setInspectedProject}
+              onNavigate={navigate}
             />
           )}
 
@@ -637,7 +728,7 @@ export default function App() {
               onNavigate={navigate}
               onAuthSuccess={(user) => {
                 setCurrentUser(user);
-                loadCatalogAndSession();
+                void loadCatalogAndSession();
                 if (user.role === 'admin' && currentPage === 'admin-login') {
                   navigate('admin');
                   return;
@@ -649,18 +740,11 @@ export default function App() {
                 } else if (user.role === 'admin') {
                   navigate('admin');
                 } else {
-                  navigate('home');
+                  navigate('dashboard');
                 }
               }}
               onUserUpdated={(updated) => setCurrentUser(updated)}
-              onLogout={async () => {
-                await api.auth.logout().catch(() => {});
-                setCurrentUser(null);
-                setApplications([]);
-                setPendingPostAuth(null);
-                notify('Signed out.', 'info');
-                navigate('home');
-              }}
+              onLogout={handleLogout}
               onNotify={notify}
             />
           )}
@@ -681,7 +765,7 @@ export default function App() {
                   onNavigate={navigate}
                   onAuthSuccess={(user) => {
                     setCurrentUser(user);
-                    loadCatalogAndSession();
+                    void loadCatalogAndSession();
                     if (user.role === 'admin') navigate('admin');
                     else navigate('home');
                   }}
@@ -700,7 +784,7 @@ export default function App() {
                     </p>
                     <button
                       type="button"
-                      onClick={() => navigate('home')}
+                      onClick={() => navigate('dashboard')}
                       className="btn-aurora-primary rounded-full px-5 py-2.5 text-xs font-semibold"
                     >
                       Return to Student Home
@@ -718,10 +802,70 @@ export default function App() {
               )}
             </>
           )}
-        </motion.div>
-      </main>
+        </>
+      )}
+    </motion.div>
+  );
 
-      <Footer onNavigate={navigate} onStartCareerDiscovery={handleStartCareerDiscovery} />
+  return (
+    <div className="relative min-h-screen overflow-x-hidden bg-surface flex flex-col">
+      {/* Ambient Floating Aurora Background */}
+      <div aria-hidden="true" className="aurora-bg">
+        <i className="aurora-orb aurora-orb-1" />
+        <i className="aurora-orb aurora-orb-2" />
+        <i className="aurora-orb aurora-orb-3" />
+      </div>
+
+      {/* Global Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-5 right-5 z-[60] max-w-sm rounded-2xl border px-4 py-3 text-xs font-semibold shadow-lg backdrop-blur-md ${
+            toast.tone === 'error'
+              ? 'border-error/40 bg-error-container text-on-error-container'
+              : toast.tone === 'success'
+              ? 'border-secondary/40 bg-wash-mint text-secondary'
+              : 'border-primary/30 bg-white/95 text-on-surface'
+          }`}
+        >
+          {toast.message}
+        </div>
+      )}
+
+      {isStudentWorkspace ? (
+        <StudentWorkspace
+          currentPage={currentPage}
+          activeToolTab={activeToolTab}
+          initialSection={templatesSection}
+          currentUser={currentUser}
+          onNavigate={navigate}
+          onOpenSearch={() => handleOpenSearch('')}
+          onLogout={handleLogout}
+        >
+          {pageContent}
+        </StudentWorkspace>
+      ) : (
+        <>
+          <Navbar
+            currentPage={currentPage}
+            onNavigate={navigate}
+            onStartCareerDiscovery={handleStartCareerDiscovery}
+            onOpenSearch={() => handleOpenSearch('')}
+            onOpenLogin={() => navigate('login')}
+            studentName={currentUser ? currentUser.fullName : null}
+            userRole={currentUser?.role || null}
+            savedCount={savedJobIds.length}
+          />
+          <main
+            id="main-content"
+            className={`relative z-10 flex-1 ${currentPage === 'home' ? '' : 'pt-24'}`}
+          >
+            {pageContent}
+          </main>
+          <Footer onNavigate={navigate} onStartCareerDiscovery={handleStartCareerDiscovery} />
+        </>
+      )}
 
       <CommandSearchModal
         open={searchOpen}
@@ -741,10 +885,7 @@ export default function App() {
         saved={inspectedProject ? savedProjectIds.includes(inspectedProject.id) : false}
         upvoted={
           inspectedProject
-            ? Boolean(
-                (inspectedProject as StudentProject & { upvotedByMe?: boolean }).upvotedByMe ||
-                  guestUpvotedProjectIds.includes(inspectedProject.id)
-              )
+            ? Boolean((inspectedProject as StudentProject & { upvotedByMe?: boolean }).upvotedByMe)
             : false
         }
         onToggleSave={toggleSaveProject}

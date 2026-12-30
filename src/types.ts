@@ -1,8 +1,10 @@
 export type PageRoute =
   | 'home'
+  | 'dashboard'
   | 'tools'
   | 'projects'
   | 'jobs'
+  | 'saved'
   | 'templates'
   | 'about'
   | 'login'
@@ -226,6 +228,15 @@ export interface QuizResultRecord {
   scores: Record<string, number>;
   topScore: number;
   aiAdvice: string;
+  createdAt: string;
+}
+
+export interface SavedResumeRecord {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  targetRole: string;
+  analysisResults: AtsAnalysisResult;
   createdAt: string;
 }
 

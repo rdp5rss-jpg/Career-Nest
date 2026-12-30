@@ -151,6 +151,29 @@
   border: 1px solid rgba(120, 110, 200, 0.14);
 }
 
+.workspace-nav-scroll {
+  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+.workspace-nav-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.workspace-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.workspace-nav-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: #cbd5e1;
+}
+
+.workspace-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
 /* Interactive pointer spotlight on glass cards */
 .spotlight-card {
   position: relative;

@@ -5,7 +5,7 @@ import { JobModel } from '../models/Job.ts';
 import { ProjectModel } from '../models/Project.ts';
 import { UserModel } from '../models/User.ts';
 
-export async function ensureSeedData(): Promise<{
+export async function ensureSeedData(options: { includeAdmin?: boolean } = {}): Promise<{
   jobsSeeded: number;
   projectsSeeded: number;
   announcementsSeeded: number;
@@ -122,7 +122,7 @@ export async function ensureSeedData(): Promise<{
   const adminPass = (process.env.ADMIN_PASSWORD || '').trim();
   const adminName = (process.env.ADMIN_NAME || 'Career Nest Admin').trim();
 
-  if (adminEmail && adminPass && adminPass.length >= 8) {
+  if (options.includeAdmin !== false && adminEmail && adminPass && adminPass.length >= 8) {
     const existingAdmin = await UserModel.findOne({ email: adminEmail });
     if (!existingAdmin) {
       const passwordHash = await hashPassword(adminPass);

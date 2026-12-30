@@ -5,7 +5,7 @@ import {
   extractTextFromPdfBase64,
   generateCareerAdviceWithAi,
 } from '../../lib/gemini.ts';
-import { connectToDatabase } from '../../lib/mongodb.ts';
+import { connectToDatabase, DatabaseConfigError } from '../../lib/mongodb.ts';
 import { applyRateLimit } from '../../lib/rateLimit.ts';
 import {
   getQueryString,
@@ -30,6 +30,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const body = parseBody(req);
 
   if (action === 'extract-pdf') {
+    const user = await authenticateRequest(req, res, { required: true });
+    if (!user) return;
+
     const fileName = sanitizeString(body.fileName, 200) || 'resume.pdf';
     const base64Data = typeof body.base64Data === 'string' ? body.base64Data : '';
 
@@ -63,6 +66,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (action === 'ats-analyze') {
+    const user = await authenticateRequest(req, res, { required: true });
+    if (!user) return;
+
     const resumeText = typeof body.resumeText === 'string' ? body.resumeText.trim() : '';
     const targetRole = sanitizeString(body.targetRole, 60) || 'fullstack';
     const jobDescription = typeof body.jobDescription === 'string' ? body.jobDescription.trim() : '';
@@ -81,28 +87,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const analysis = await analyzeResumeWithAi(resumeText, targetRole, jobDescription);
 
-    // Save extracted text + analysis (not binary PDF) if student is authenticated & DB is available
-    const user = await authenticateRequest(req, res, { required: false });
-    let savedResumeId: string | null = null;
-    if (user) {
-      try {
-        await connectToDatabase();
-        const saved = await ResumeModel.create({
-          studentId: user._id,
-          fileName,
-          fileUrl,
-          targetRole,
-          jobDescriptionSnippet: jobDescription.slice(0, 2000),
-          extractedText: resumeText.slice(0, 20000),
-          analysisResults: analysis,
-        });
-        savedResumeId = String(saved._id);
-      } catch {
-        // Non-fatal if DB write fails; still return ATS analysis
-      }
+    try {
+      await connectToDatabase();
+      const saved = await ResumeModel.create({
+        studentId: user._id,
+        fileName,
+        fileUrl,
+        targetRole,
+        jobDescriptionSnippet: jobDescription.slice(0, 2000),
+        extractedText: resumeText.slice(0, 20000),
+        analysisResults: analysis,
+      });
+      sendSuccess(res, { analysis, savedResumeId: String(saved._id) });
+    } catch (err) {
+      sendError(
+        res,
+        err instanceof DatabaseConfigError ? 503 : 500,
+        err instanceof DatabaseConfigError
+          ? err.message
+          : 'Could not save your resume analysis. Please try again.',
+        err instanceof DatabaseConfigError ? 'DATABASE_NOT_CONFIGURED' : 'RESUME_SAVE_FAILED'
+      );
     }
-
-    sendSuccess(res, { analysis, savedResumeId });
     return;
   }
 

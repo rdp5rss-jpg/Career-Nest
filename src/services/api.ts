@@ -8,6 +8,7 @@ import type {
   InterviewFeedbackResult,
   JobListing,
   QuizResultRecord,
+  SavedResumeRecord,
   StudentProject,
 } from '../types';
 
@@ -116,6 +117,8 @@ export const api = {
       }),
     getQuizHistory: () =>
       request<{ results: QuizResultRecord[] }>('/api/students/quiz'),
+    getResumes: () =>
+      request<{ resumes: SavedResumeRecord[] }>('/api/students/resumes'),
     saveQuizResult: (payload: {
       answers: Record<string, string>;
       recommendedTrack: CareerTrackId;
@@ -248,7 +251,7 @@ export const api = {
       jobDescription?: string;
       fileName?: string;
     }) =>
-      request<{ analysis: AtsAnalysisResult; savedResumeId: string | null }>(
+      request<{ analysis: AtsAnalysisResult; savedResumeId: string }>(
         '/api/ai/ats-analyze',
         {
           method: 'POST',

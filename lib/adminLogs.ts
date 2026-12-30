@@ -1,15 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { AdminLogModel } from '../../models/AdminLog.ts';
-import { applyRateLimit } from '../../lib/rateLimit.ts';
+import { AdminLogModel } from '../models/AdminLog.ts';
+import { applyRateLimit } from './rateLimit.ts';
 import {
   getQueryString,
   methodNotAllowed,
   parseBody,
   sendError,
   sendSuccess,
-} from '../../lib/response.ts';
-import { authenticateRequest } from '../../middleware/authenticate.ts';
-import { authorizeAdmin } from '../../middleware/authorizeAdmin.ts';
+} from './response.ts';
+import { authenticateRequest } from '../middleware/authenticate.ts';
+import { authorizeAdmin } from '../middleware/authorizeAdmin.ts';
 
 const MAX_LOGS = 150;
 const LOG_STREAM_MS = 45000;
@@ -157,7 +157,7 @@ async function streamVercelLogs(req: VercelRequest, res: VercelResponse): Promis
   }
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handleAdminLogs(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'POST') {
     await recordActivity(req, res);
     return;

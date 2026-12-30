@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ensureSeedData } from '../../lib/seed.ts';
+import { handleAdminLogs } from '../../lib/adminLogs.ts';
 import {
   getQueryString,
   methodNotAllowed,
@@ -31,10 +32,15 @@ import { ProjectModel } from '../../models/Project.ts';
 import { UserModel } from '../../models/User.ts';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const resource = getQueryString(req, 'resource');
+  if (resource === 'logs') {
+    await handleAdminLogs(req, res);
+    return;
+  }
+
   const admin = await authorizeAdmin(req, res);
   if (!admin) return;
 
-  const resource = getQueryString(req, 'resource');
   const id = getQueryString(req, 'id');
 
   if (resource === 'dashboard') {

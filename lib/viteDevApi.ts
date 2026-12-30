@@ -60,7 +60,6 @@ function resolveApiTarget(pathname: string): {
     if (head === 'auth') return { modulePath: '/api/auth/[action].ts', params: { action: tail } };
     if (head === 'students') return { modulePath: '/api/students/[action].ts', params: { action: tail } };
     if (head === 'ai') return { modulePath: '/api/ai/[action].ts', params: { action: tail } };
-    if (head === 'admin' && tail === 'logs') return { modulePath: '/api/admin/logs.ts', params: {} };
     if (head === 'admin') return { modulePath: '/api/admin/[resource].ts', params: { resource: tail } };
     if (head === 'jobs') return { modulePath: '/api/jobs.ts', params: { id: tail } };
     if (head === 'projects') return { modulePath: '/api/projects.ts', params: { id: tail } };

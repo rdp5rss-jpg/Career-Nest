@@ -7,8 +7,7 @@
     "api/**/*.ts": {
       "runtime": "@vercel/node@5.3.0"
     },
-    "api/admin/logs.ts": {
-      "runtime": "@vercel/node@5.3.0",
+    "api/admin/*.ts": {
       "maxDuration": 60
     }
   },

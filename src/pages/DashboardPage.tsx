@@ -17,6 +17,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { CAREER_TRACKS, SKILL_MATRICES } from '../data/careerData';
+import { StudentActivityLogs } from '../components/StudentActivityLogs';
 import { api, ApiError } from '../services/api';
 import type {
   ApplicationRecord,
@@ -246,6 +247,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           Refresh
         </button>
       </section>
+
+      <StudentActivityLogs />
 
       <section aria-label="Career intelligence" className="space-y-4">
         <div className="grid gap-4 xl:grid-cols-2">

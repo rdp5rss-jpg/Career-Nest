@@ -10,6 +10,7 @@ import {
 import { serializeQuizResult, serializeResume, serializeUser } from '../../lib/serializers.ts';
 import { clampNumber, sanitizeString, sanitizeStringArray } from '../../lib/validation.ts';
 import { authenticateRequest } from '../../middleware/authenticate.ts';
+import { AdminLogModel } from '../../models/AdminLog.ts';
 import { QuizResultModel } from '../../models/QuizResult.ts';
 import { ResumeModel } from '../../models/Resume.ts';
 
@@ -17,6 +18,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action = getQueryString(req, 'action');
   const user = await authenticateRequest(req, res, { required: true });
   if (!user) return;
+
+  if (action === 'logs') {
+    if (req.method !== 'GET') {
+      methodNotAllowed(res, ['GET']);
+      return;
+    }
+
+    const logs = await AdminLogModel.find({ actorId: user._id })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+    sendSuccess(
+      res,
+      {
+        logs: logs.map((log) => ({
+          id: String(log._id),
+          method: log.method,
+          path: log.path,
+          statusCode: log.statusCode,
+          durationMs: log.durationMs,
+          level: log.level,
+          createdAt: log.createdAt,
+        })),
+      }
+    );
+    return;
+  }
 
   if (action === 'profile') {
     if (req.method === 'GET') {

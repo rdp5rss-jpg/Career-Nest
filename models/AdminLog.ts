@@ -3,6 +3,7 @@ import mongoose, { Schema, type Document, type Model } from 'mongoose';
 export type AdminLogLevel = 'info' | 'warning' | 'error';
 
 export interface IAdminLog extends Document {
+  actorId: mongoose.Types.ObjectId;
   method: string;
   path: string;
   statusCode: number;
@@ -14,6 +15,7 @@ export interface IAdminLog extends Document {
 
 const AdminLogSchema = new Schema<IAdminLog>(
   {
+    actorId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     method: { type: String, required: true, maxlength: 8 },
     path: { type: String, required: true, maxlength: 180 },
     statusCode: { type: Number, required: true, min: 0, max: 599 },

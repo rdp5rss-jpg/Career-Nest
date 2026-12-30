@@ -60,6 +60,7 @@ async function recordActivity(req: VercelRequest, res: VercelResponse): Promise<
   }
 
   await AdminLogModel.create({
+    actorId: user._id,
     method,
     path: normalizePath(path),
     statusCode,

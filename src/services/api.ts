@@ -71,7 +71,11 @@ function recordApiActivity(
   durationMs: number
 ): void {
   const pathname = path.split('?')[0];
-  if (!pathname.startsWith('/api/') || pathname === '/api/admin/logs') return;
+  if (
+    !pathname.startsWith('/api/') ||
+    pathname === '/api/admin/logs' ||
+    pathname === '/api/students/logs'
+  ) return;
 
   void fetch('/api/admin/logs', {
     method: 'POST',
@@ -136,6 +140,18 @@ export const api = {
   },
 
   student: {
+    getActivityLogs: () =>
+      request<{
+        logs: {
+          id: string;
+          method: string;
+          path: string;
+          statusCode: number;
+          durationMs: number;
+          level: 'info' | 'warning' | 'error';
+          createdAt: string;
+        }[];
+      }>('/api/students/logs'),
     updateProfile: (payload: Partial<AuthUser>) =>
       request<{ user: AuthUser }>('/api/students/profile', {
         method: 'PUT',

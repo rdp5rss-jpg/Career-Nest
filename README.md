@@ -110,6 +110,7 @@ Required variables:
 
 - **Vercel runtime** streams real runtime logs for the current deployment. Create a Vercel access token with the minimum permissions needed to read the project's logs, add it as `VERCEL_ACCESS_TOKEN` in Vercel Project Settings → Environment Variables, enable Vercel system environment variables, and redeploy. The token is only used by the server; it is never sent to the browser.
 - **App activity** records authenticated API method, normalized route, HTTP status, duration, and account role. It does not record request bodies, query values, or credentials, and entries expire after seven days. MongoDB must be connected to store and view these entries.
+- Students see only their own sanitized API activity near the top of the student dashboard; Vercel runtime logs remain restricted to admins.
 - For local Vercel log viewing, set `VERCEL_ACCESS_TOKEN`, `VERCEL_PROJECT_ID`, and `VERCEL_DEPLOYMENT_ID` in the local `.env`. Never commit these values.
 
 ---
